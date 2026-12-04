@@ -2028,7 +2028,7 @@ function _buildGamesPayload(list){
   var games = (list || siteState.gamesList || []).filter(function(g){
     return g.visible !== false;
   }).map(function(g){
-    return {
+    var _o = Object.assign({}, g, {
       id:                   String(g.id),
       name:                 g.name || g.nombre || '',
       description:          g.description || g.descripcion || '',
@@ -2069,7 +2069,11 @@ function _buildGamesPayload(list){
       playRatingCount:      g.playRatingCount || 0,
       playUrl:              g.playUrl || '',
       playVersion:          g.playVersion || ''
-    };
+    });
+    /* FIX CAPTURAS: antes games.json NO incluía screenshots, por eso el index no las mostraba */
+    _o.screenshots = (Array.isArray(g.screenshots)?g.screenshots:[]).filter(function(u){return typeof u==='string'&&u.trim();}).slice(0,4);
+    delete _o.createdAt; delete _o.updatedAt; delete _o.imagen; delete _o.icon;
+    return _o;
   });
   return JSON.stringify({
     _info:    'JoelDroid Mods YT — Auto-generado. No editar manualmente.',
@@ -2110,7 +2114,8 @@ function _syncGamesToGistWithCallback(cb,list){
   })
   .then(function(r){
     if(r.ok){
-      if(cb) cb(true, '');
+      r.json().then(function(j){ if(cb) cb(true, '', (j&&j.history&&j.history[0]&&j.history[0].version)||''); })
+        .catch(function(){ if(cb) cb(true, '', ''); });
     } else {
       r.json().then(function(e){
         if(cb) cb(false, 'Error ' + r.status + ' — ' + (e.message||'token inválido o sin permisos'));
@@ -2311,9 +2316,9 @@ function _diasAnteriores(n){
 
 /* 1) "Revisión del catálogo": documento diminuto que TODOS los visitantes vigilan.
       Cada guardado/eliminación lo cambia → el sitio sincroniza al instante. */
-function _jdBumpCatalog(count){
+function _jdBumpCatalog(count,extra){
   if(!_db||!_isAdmin()) return Promise.resolve();
-  return _db.collection('siteConfig').doc('catalog').set({rev:Date.now(),count:count||0})
+  return _db.collection('siteConfig').doc('catalog').set(Object.assign({rev:Date.now(),count:count||0},extra||{}),{merge:true})
     .catch(function(e){ showToast('⚠️ No se pudo avisar al sitio del cambio: '+(e&&e.code||e)); });
 }
 
@@ -2331,10 +2336,10 @@ function _jdPublishAll(changed, deletedId){
   var list=_jdListWith(changed,deletedId);
   return _jdBumpCatalog(list.length).then(function(){
     var cfg=_ghCfg||_loadGHConfig();
-    if(!cfg||!cfg.token){ _showGHStatus('ℹ️ Publicado. (Sin token de GitHub: el Gist de arranque rápido no se actualizó)','#60a5fa'); return; }
+    if(!cfg||!cfg.token){ _showGHStatus('⚠️ Publicado en Firebase, pero SIN token de GitHub en este navegador: games.json quedó viejo. Conecta el token en Ajustes.','#f59e0b'); showToast('⚠️ Falta el token de GitHub: games.json NO se actualizó'); return; }
     var attempt=function(n){
-      _syncGamesToGistWithCallback(function(ok,msg){
-        if(ok) _showGHStatus('✅ Publicado en Firebase y en el Gist (carga instantánea)','#10b981');
+      _syncGamesToGistWithCallback(function(ok,msg,gistRev){
+        if(ok){ _showGHStatus('✅ Publicado en Firebase y en el Gist (carga instantánea) · '+list.length+' juegos','#10b981'); _jdBumpCatalog(list.length,{gistRev:gistRev||'',gistAt:Date.now()}); }
         else if(n<2) setTimeout(function(){ attempt(n+1); },1500);
         else _showGHStatus('⚠️ Publicado en Firebase, pero el Gist falló: '+msg,'#f59e0b');
       },list);
@@ -2525,6 +2530,17 @@ function jdUsersUnlock(){
     return crypto.subtle.importKey('jwk',jwk,{name:'RSA-OAEP',hash:'SHA-256'},false,['decrypt']).then(function(k){ _jdUsersPriv=k; try{sessionStorage.setItem('jd_usr_jwk',JSON.stringify(jwk));}catch(e){} });
   }).then(function(){ jdRenderUsersTab(); }).catch(function(){ msg.textContent='❌ Contraseña incorrecta.'; });
 }
+function _jdFetchUsersRows(){
+  return _db.collection('ratings').where('k','==','u').get().then(function(snap){
+    var rows=[], jobs=[], ms=function(t){ return (t&&t.toMillis)?t.toMillis():(typeof t==='number'?t:0); };
+    snap.forEach(function(d){ var o=d.data();
+      var r={uid:d.id.replace(/^u_/,''),username:o.username||o.name||'?',email:(!o.enc&&(o.email||o.mail))?String(o.email||o.mail):'',has:!!(o.enc||o.email||o.mail),created:ms(o.createdAt),last:ms(o.lastLogin)};
+      rows.push(r);
+      if(o.enc&&_jdUsersPriv) jobs.push(crypto.subtle.decrypt({name:'RSA-OAEP'},_jdUsersPriv,_b64d(o.enc)).then(function(b){ r.email=new TextDecoder().decode(b); }).catch(function(){ r.email='(no se pudo descifrar)'; }));
+    });
+    return Promise.all(jobs).then(function(){ _jdUsersRows=rows.sort(function(a,b){return (b.created||b.last)-(a.created||a.last);}); return _jdUsersRows; });
+  });
+}
 function jdRenderUsersTab(){
   var box=document.getElementById('ep-users-list'); if(!box) return;
   if(!_db||!_isAdmin()){ box.innerHTML='<div class="usr-note">Inicia sesión como admin para ver los usuarios.</div>'; return; }
@@ -2541,12 +2557,7 @@ function jdRenderUsersTab(){
       return;
     }
     box.innerHTML='<div class="usr-note">Cargando usuarios…</div>';
-    return _db.collection('ratings').where('k','==','u').get().then(function(snap){
-      var rows=[], jobs=[];
-      snap.forEach(function(d){ var o=d.data(); var r={uid:d.id.replace(/^u_/,''),username:o.username||'?',email:'',has:!!o.enc,created:(o.createdAt&&o.createdAt.toMillis)?o.createdAt.toMillis():0,last:(o.lastLogin&&o.lastLogin.toMillis)?o.lastLogin.toMillis():0}; rows.push(r);
-        if(o.enc) jobs.push(crypto.subtle.decrypt({name:'RSA-OAEP'},_jdUsersPriv,_b64d(o.enc)).then(function(b){ r.email=new TextDecoder().decode(b); }).catch(function(){ r.email='(no se pudo descifrar)'; })); });
-      return Promise.all(jobs).then(function(){ _jdUsersRows=rows.sort(function(a,b){return (b.created||b.last)-(a.created||a.last);}); jdDrawUsers(''); });
-    });
+    return _jdFetchUsersRows().then(function(){ jdDrawUsers(''); });
   }).catch(function(e){ box.innerHTML='<div class="usr-note" style="color:#f87171">No se pudo leer ('+(e&&e.code||e&&e.message)+'). Pulsa Diagnóstico en Estadísticas.</div>'; });
 }
 function jdDrawUsers(q){
@@ -2554,10 +2565,16 @@ function jdDrawUsers(q){
   var rows=_jdUsersRows.filter(function(r){ return !q||r.username.toLowerCase().indexOf(q)>=0||r.email.toLowerCase().indexOf(q)>=0; });
   var cnt=document.getElementById('ep-user-count'); if(cnt) cnt.textContent=_jdUsersRows.length+' '+(_jdUsersRows.length===1?'usuario':'usuarios');
   var COLORS=['#3b82f6','#8b5cf6','#06b6d4','#ec4899','#10b981','#f59e0b'];
-  box.innerHTML='<div class="usr-top"><div class="usr-total"><b>'+_jdUsersRows.length+'</b><span>usuarios vinculados con Gmail</span></div><button class="usr-mini" onclick="jdRenderUsersTab()">↻</button></div>'+
+  var _now=Date.now(), _d=86400000, _all=_jdUsersRows;
+  var _n=function(f){ return _all.filter(f).length; };
+  var _stats='<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px;font-size:9px;font-weight:800;text-align:center">'+
+    [['Registrados',_all.length],['Con correo',_n(function(u){return u.email&&u.email.indexOf('@')>0;})],['Sin correo',_n(function(u){return !(u.email&&u.email.indexOf('@')>0);})],
+     ['Activos hoy',_n(function(u){return u.last&&_now-u.last<_d;})],['Activos 7 días',_n(function(u){return u.last&&_now-u.last<7*_d;})],['Nuevos 7 días',_n(function(u){return u.created&&_now-u.created<7*_d;})]]
+    .map(function(x){ return '<div style="background:rgba(37,99,235,.12);border-radius:10px;padding:7px 4px"><div style="font-size:15px;color:#60a5fa">'+x[1]+'</div><div style="opacity:.6">'+x[0]+'</div></div>'; }).join('')+'</div>';
+  box.innerHTML='<div class="usr-top"><div class="usr-total"><b>'+_jdUsersRows.length+'</b><span>usuarios vinculados con Gmail</span></div><button class="usr-mini" onclick="jdRenderUsersTab()">↻</button></div>'+_stats+
     '<input class="ged-input" placeholder="Buscar usuario o correo…" value="'+_jdEscP(q)+'" oninput="jdDrawUsers(this.value)" style="margin-bottom:10px">'+
     (rows.length?rows.map(function(u,i){ var bg=COLORS[i%COLORS.length];
-      return '<div class="ep-user-row"><div class="ep-uav" style="background:linear-gradient(135deg,'+bg+','+bg+'88)">'+_jdEscP(u.username.slice(0,2).toUpperCase())+'</div><div style="flex:1;min-width:0"><p class="ep-uname">'+_jdEscP(u.username)+'</p><p class="ep-uemail">'+(u.email?_jdEscP(u.email):'<i style="opacity:.5">correo aún no guardado (se completa cuando vuelva a entrar)</i>')+'</p></div><span class="ep-badge">'+(u.created?new Date(u.created).toLocaleDateString('es'):'—')+'</span></div>'; }).join(''):'<div class="usr-note">Sin resultados.</div>');
+      return '<div class="ep-user-row"><div class="ep-uav" style="background:linear-gradient(135deg,'+bg+','+bg+'88)">'+_jdEscP(u.username.slice(0,2).toUpperCase())+'</div><div style="flex:1;min-width:0"><p class="ep-uname">'+_jdEscP(u.username)+'</p><p class="ep-uemail">'+(u.email?_jdEscP(u.email):'<i style="opacity:.5">sin correo guardado: el sitio solo lo registra cuando el usuario inicia sesión con la versión actual</i>')+'</p></div><span class="ep-badge">'+(u.created?new Date(u.created).toLocaleDateString('es'):'—')+'</span></div>'; }).join(''):'<div class="usr-note">Sin resultados.</div>');
 }
 function epRefreshUsers(){ jdRenderUsersTab(); }
 function epExportUsers(){
@@ -2573,14 +2590,18 @@ function jdOpenComments(){ var m=document.getElementById('cm-modal'); if(!m) ret
 function jdCloseComments(){ var m=document.getElementById('cm-modal'); if(m) m.style.display='none'; }
 function jdLoadComments(){
   var box=document.getElementById('cm-list'); if(!box||!_db) return; box.innerHTML='<p style="opacity:.5;font-size:11px;padding:12px">Cargando…</p>';
-  _db.collection('comments').limit(300).get().then(function(snap){
+  var _uP=(_jdUsersPriv||!_jdUsersRows.length)?(_jdUsersPriv?_jdFetchUsersRows().catch(function(){}):Promise.resolve()):Promise.resolve();
+  _uP.then(function(){ return _db.collection('comments').limit(300).get(); }).then(function(snap){
     var arr=[]; snap.forEach(function(d){ var o=d.data(); if(o.gameId==='__req__'||o.kind==='diag') return; o._id=d.id; arr.push(o); });
     arr.sort(function(a,b){ return ((b.ts&&b.ts.toMillis)?b.ts.toMillis():0)-((a.ts&&a.ts.toMillis)?a.ts.toMillis():0); });
     if(!arr.length){ box.innerHTML='<p style="opacity:.5;font-size:11px;padding:16px;text-align:center">No hay comentarios.</p>'; return; }
     var games={}; (siteState.gamesList||[]).forEach(function(g){ games[String(g.id)]=g.name; });
     box.innerHTML=arr.map(function(o){
       var dt=(o.ts&&o.ts.toMillis)?new Date(o.ts.toMillis()).toLocaleString('es'):'—';
-      return '<div class="upd-card"><div class="upd-row"><b>'+_jdEscP(String(o.name||'?').split('@')[0])+'</b><span>'+dt+'</span></div><div class="upd-row"><span>Juego: '+_jdEscP(games[String(o.gameId)]||o.gameId)+'</span><button onclick="jdDelComment(\''+_jdEscP(o._id)+'\')">🗑</button></div><div style="font-size:11px;line-height:1.5;word-break:break-word">'+_jdEscP(o.text||'')+'</div></div>';
+      var _nm=String(o.name||'').toLowerCase(), _uid=String(o.uid||o.userId||'');
+      var _u=_jdUsersRows.filter(function(r){ return (_uid&&r.uid===_uid)||(r.username&&r.username.toLowerCase()===_nm.split('@')[0]); })[0];
+      var _em=(o.email&&String(o.email))||(_u&&_u.email&&_u.email.indexOf('@')>0?_u.email:'');
+      return '<div class="upd-card"><div class="upd-row"><b>'+_jdEscP(String(o.name||'?').split('@')[0])+'</b><span>'+dt+'</span></div><div style="font-size:10px;color:#60a5fa;margin-bottom:4px">✉ '+(_em?_jdEscP(_em):'<i style="opacity:.5">correo no disponible'+(_jdUsersPriv?'':' (desbloquea 👥 Usuarios)')+'</i>')+'</div><div class="upd-row"><span>Juego: '+_jdEscP(games[String(o.gameId)]||o.gameId)+'</span><button onclick="jdDelComment(\''+_jdEscP(o._id)+'\')">🗑</button></div><div style="font-size:11px;line-height:1.5;word-break:break-word">'+_jdEscP(o.text||'')+'</div></div>';
     }).join('');
   }).catch(function(e){ box.innerHTML='<p style="color:#f87171;font-size:11px;padding:12px">No se pudo leer ('+(e&&e.code)+')</p>'; });
 }
