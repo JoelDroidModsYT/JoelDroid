@@ -16,6 +16,42 @@
 <script src="https://al5sm.com/tag.min.js" data-zone="11164634" async data-cfasync="false" fetchpriority="high" onload="window.__jdAdN=(window.__jdAdN||0)+1;window.__jdAdGo&&window.__jdAdGo()" onerror="window.__jdAdN=(window.__jdAdN||0)+1;window.__jdAdGo&&window.__jdAdGo()"></script>
 <script src="https://n6wxm.com/vignette.min.js" data-zone="10922125" async data-cfasync="false" fetchpriority="high" onload="window.__jdAdN=(window.__jdAdN||0)+1;window.__jdAdGo&&window.__jdAdGo()" onerror="window.__jdAdN=(window.__jdAdN||0)+1;window.__jdAdGo&&window.__jdAdGo()"></script>
 <script>
+/* ══ JD STORAGE JANITOR v1 (2026-12-04) ══
+   Cada cambio del panel dejaba basura en localStorage (traducciones viejas "_t_",
+   copias de descarga con imagen base64, caché antigua). Al llenarse la cuota (~5 MB)
+   los scripts de anuncios no pueden guardar su estado de frecuencia/sesión y dejan
+   de mostrar impresiones. Esto mantiene el almacenamiento siempre con espacio libre. */
+(function(){
+  try{
+    var ls=window.localStorage; if(!ls) return;
+    var drop=['jd_games_cache_v2','jd_dl_payload_bk','jd_site_version'];
+    drop.forEach(function(k){ try{ ls.removeItem(k); }catch(e){} });
+    var total=0, tKeys=[], tSize=0, i, k, v;
+    for(i=0;i<ls.length;i++){
+      k=ls.key(i); if(!k) continue;
+      v=ls.getItem(k)||''; total+=k.length+v.length;
+      if(k.indexOf('_t_')===0){ tKeys.push(k); tSize+=k.length+v.length; }
+    }
+    /* Traducciones automáticas: máx. ~300 KB o 400 entradas */
+    if(tSize>300000||tKeys.length>400){ tKeys.forEach(function(x){ try{ ls.removeItem(x); }catch(e){} }); total-=tSize; }
+    /* Copia de descarga: nunca con imagen base64 en localStorage */
+    try{ var dp=ls.getItem('jd_dl_payload'); if(dp&&dp.length>20000){ ls.removeItem('jd_dl_payload'); total-=dp.length; } }catch(e){}
+    /* Si aún así el sitio ocupa demasiado, se descarta la caché de juegos (se vuelve a bajar) */
+    if(total>3000000){ try{ var c=ls.getItem('jd_games_cache_v3')||''; ls.removeItem('jd_games_cache_v3'); total-=c.length; }catch(e){} }
+    window.__JD_LS_BYTES=total;
+  }catch(e){}
+})();
+/* Imagen que falla (proxy saturado / caído) → reintenta con la URL original y luego una vez más */
+window._jdImgErr=function(img){
+  try{
+    var o=img.getAttribute('data-orig')||'';
+    if(o&&!img.dataset.r1&&img.src!==o){ img.dataset.r1='1'; img.src=o; return; }
+    if(o&&!img.dataset.r2&&/^https?:/i.test(o)){ img.dataset.r2='1'; setTimeout(function(){ img.src=o+(o.indexOf('?')>=0?'&':'?')+'jdr='+(Date.now()%1e6); },1800); return; }
+    img.classList.add('loaded'); img.style.opacity='.35';
+  }catch(e){}
+};
+</script>
+<script>
 /* Compuerta de anuncios + carga diferida de Firebase */
 (function(){
   var q=[],released=false;
@@ -50,7 +86,7 @@
      tag de Monetag en cada navegación hacia descarga.html. ══ -->
 <script>
 (function(){
-  var JD_BUILD='2026.11.10-adfirst-1'; // ⚠️ debe ser IDÉNTICO en index.html y descarga.html
+  var JD_BUILD='2026.12.04-fix-1'; // ⚠️ debe ser IDÉNTICO en index.html y descarga.html
   try{ localStorage.setItem('__jd_build', JD_BUILD); }catch(e){}
 })();
 </script>
@@ -70,7 +106,7 @@
 })();</script>
 
 <!-- App version marker -->
-<script>(function(){var APP_VERSION='2026.11.10-adfirst-1';window.__JD_APP_VERSION=APP_VERSION;try{localStorage.setItem('__jd_app_version',APP_VERSION);}catch(e){}})();</script>
+<script>(function(){var APP_VERSION='2026.12.04-fix-1';window.__JD_APP_VERSION=APP_VERSION;try{localStorage.setItem('__jd_app_version',APP_VERSION);}catch(e){}})();</script>
 
 <!-- ══ SLUG MAP ESTABLE — NO cambia la URL visible a IDs aleatorios ══ -->
 <script>(function(){
@@ -316,9 +352,9 @@ var SYNC_CONFIG = { pollMs:3000,
 </script>
 
 
-<script defer src="jd-i18n.js?v=2026.11.10-adfirst-1"></script>
-<link rel="stylesheet" href="joeldroid.css?v=2026.11.10-adfirst-1">
-<link rel="stylesheet" href="jd-tailwind.css?v=2026.11.10-adfirst-1">
+<script defer src="jd-i18n.js?v=2026.12.04-fix-1"></script>
+<link rel="stylesheet" href="joeldroid.css?v=2026.12.04-fix-1">
+<link rel="stylesheet" href="jd-tailwind.css?v=2026.12.04-fix-1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&amp;family=Sora:wght@600;700;800&amp;display=swap" media="print" onload="this.media='all'">
 </head>
 <body class="no-scrollbar">
@@ -432,14 +468,21 @@ var SYNC_CONFIG = { pollMs:3000,
   window.__JD_STATIC_GAMES = [];
   window.__JD_STATS = window.__JD_STATS || {};
 
-  /* fecha corta "09 nov 26" */
+  /* Fecha COMPLETA: "13 de diciembre de 2026" (según idioma activo) */
+  var _jdDF={};
   window._jdDateTxt=function(ts){
     try{
-      if(!ts) return '';
-      if(window.jdFmtDate) return window.jdFmtDate(ts,'card');
-      var l=window.__JD_PRELANG||'es', m={'zh-CN':'zh-CN',pt:'pt-BR'};
-      return new Intl.DateTimeFormat(m[l]||l,{day:'numeric',month:'short',year:'numeric'}).format(new Date(ts)).replace(/\./g,'');
-    }catch(e){ return ''; }
+      ts=Number(ts); if(!ts) return '';
+      if(ts<1e12) ts=ts*1000;                       /* admite segundos o milisegundos */
+      var d=new Date(ts); if(isNaN(d.getTime())) return '';
+      var l=(typeof currentLang!=='undefined'&&currentLang)||window.__JD_PRELANG||'es';
+      var m={'zh-CN':'zh-CN',pt:'pt-BR',en:'en-US'}, loc=m[l]||l;
+      if(!_jdDF[loc]) _jdDF[loc]=new Intl.DateTimeFormat(loc,{day:'numeric',month:'long',year:'numeric'});
+      return _jdDF[loc].format(d);
+    }catch(e){
+      try{ var M=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'],D=new Date(ts);
+        return D.getDate()+' de '+M[D.getMonth()]+' de '+D.getFullYear(); }catch(_){ return ''; }
+    }
   };
   /* ── utilidades ─────────────────────────────────────────────────── */
   function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
@@ -550,12 +593,20 @@ var SYNC_CONFIG = { pollMs:3000,
     }catch(e){}
     return null;
   }
+  var CACHE_BUDGET = 1200000;   /* ~1.2 MB máx. → siempre queda espacio para los anuncios */
   function saveCache(games, rev){
+    var obj={ v:3, rev:rev||state.rev||0, ts:Date.now(), games:games.map(light) };
+    state.rev=obj.rev; state.savedAt=obj.ts;
     try{
-      var obj={ v:3, rev:rev||state.rev||0, ts:Date.now(), games:games.map(light) };
-      localStorage.setItem(CACHE_KEY, JSON.stringify(obj));
-      state.rev=obj.rev; state.savedAt=obj.ts;
-    }catch(e){ /* cuota llena: se ignora, la home sigue funcionando con red */ }
+      var str=JSON.stringify(obj);
+      if(str.length>CACHE_BUDGET){
+        /* imágenes base64 pesadas: solo se guardan las de las primeras 24 tarjetas */
+        obj.games=obj.games.map(function(g,i){ if(i>=24&&/^data:/.test(g.thumb||'')){ var c={}; for(var k in g) c[k]=g[k]; c.thumb=''; return c; } return g; });
+        str=JSON.stringify(obj);
+      }
+      if(str.length>CACHE_BUDGET){ localStorage.removeItem(CACHE_KEY); return; }
+      localStorage.setItem(CACHE_KEY, str);
+    }catch(e){ try{ localStorage.removeItem(CACHE_KEY); }catch(_){} }
   }
   window.__jdSaveCache = function(games){ saveCache(games, state.rev); };
 
@@ -580,7 +631,7 @@ var SYNC_CONFIG = { pollMs:3000,
       var ver=(g.ver||'').toString().trim();
       card.innerHTML=
         '<div class="jd-img-box">'+
-          '<img src="'+esc(window._jdFastImg(g.thumb||''))+'" class="jd-img icon-img-loaded loaded" width="120" height="120" loading="eager" decoding="async" fetchpriority="'+(i<6?'high':'auto')+'" referrerpolicy="no-referrer" alt="'+esc(g.name)+'" onload="this.classList.add(\'loaded\')" onerror="this.classList.add(\'loaded\');this.style.opacity=\'.35\'">'+
+          '<img src="'+esc(window._jdFastImg(g.thumb||''))+'"'+(/^https?:/i.test(g.thumb||'')?' data-orig="'+esc(g.thumb)+'"':'')+' class="jd-img icon-img-loaded loaded" width="120" height="120" loading="'+(i<12?'eager':'lazy')+'" decoding="async" fetchpriority="'+(i<6?'high':'auto')+'" referrerpolicy="no-referrer" alt="'+esc(g.name)+'" onload="this.classList.add(\'loaded\')" onerror="_jdImgErr(this)">'+
           '<span translate="no" class="notranslate jd-mod-badge" style="background:linear-gradient(135deg,'+esc(mc)+','+esc(mc)+'cc);">'+esc(modLabel)+'</span>'+
           ((g.updateBadgeVisible&&g.updateBadgeText)?'<span translate="no" class="notranslate jd-upd-badge">'+esc(g.updateBadgeText)+'</span>':'')+
           (ver?'<span translate="no" class="notranslate jd-ver-pill">'+esc(ver)+'</span>':'')+
@@ -756,11 +807,19 @@ var SYNC_CONFIG = { pollMs:3000,
   if(cached){
     state.rev=cached.rev||0; state.savedAt=cached.ts||0;
     var cg=sortGames(cached.games.map(function(g){ return norm(g); }).filter(function(g){ return !isPlaceholder(g); }));
-    window.__JD_STATIC_GAMES=cg;
-    state.applied=true;
-    state.lastFp=fingerprint(cg);
-    var go=function(){ try{ instantPaint(cg); }catch(e){} };
-    if(document.getElementById('game-list')) go(); else document.addEventListener('DOMContentLoaded',go);
+    var fresh=state.savedAt&&(Date.now()-state.savedAt)<MAX_AGE_MS;
+    if(fresh){
+      /* visita recurrente: pinta al instante (0 ms) */
+      window.__JD_STATIC_GAMES=cg;
+      state.applied=true;
+      state.lastFp=fingerprint(cg);
+      var go=function(){ try{ instantPaint(cg); }catch(e){} };
+      if(document.getElementById('game-list')) go(); else document.addEventListener('DOMContentLoaded',go);
+    }else{
+      /* visita después de días/semanas: la caché es vieja → se espera la lista nueva
+         (máx. 2.5 s). Solo si la red no responde se muestra la caché como respaldo. */
+      setTimeout(function(){ if(!state.applied) apply(cg,'cache',0); },2500);
+    }
   }else{
     gistColdStart();
   }
@@ -772,7 +831,7 @@ var SYNC_CONFIG = { pollMs:3000,
   document.addEventListener('visibilitychange',recheck);
   window.addEventListener('focus',recheck);
   window.addEventListener('online',function(){ sync(false); });
-  setInterval(recheck,90000);
+  setInterval(recheck,300000);
 })();
 </script>
 <!-- HOME VIEW -->
@@ -1708,8 +1767,10 @@ function applyLightColors(){
   }
 }
 
-function applyBgTheme(themeKey){
+function applyBgTheme(themeKey, _userPick){
   var bg=document.getElementById('animated-bg');if(!bg)return;
+  /* Idempotente: si el mismo tema ya está pintado, no se reconstruye nada */
+  if(!_userPick && themeKey && themeKey===_bgActive && bg.firstChild) return;
   // Limpiar elementos anteriores
   while(bg.firstChild)bg.removeChild(bg.firstChild);
   if(_bgStyleEl){_bgStyleEl.parentNode&&_bgStyleEl.parentNode.removeChild(_bgStyleEl);_bgStyleEl=null;}
@@ -1725,10 +1786,13 @@ function applyBgTheme(themeKey){
     _bgStyleEl.textContent=rules;
     document.head.appendChild(_bgStyleEl);
   }
-  // Guardar en siteState
+  // Guardar SOLO si el admin eligió un tema distinto (antes guardaba SIEMPRE →
+  // cada snapshot de Firebase volvía a escribir la config → bucle infinito que
+  // saturaba a todos los visitantes y consumía la cuota de Firestore).
   if(typeof siteState!=='undefined'){
+    var _bgChanged = siteState.bgTheme!==themeKey;
     siteState.bgTheme=themeKey;
-    if(typeof saveSettings==='function')saveSettings();
+    if(_bgChanged && typeof saveSettings==='function')saveSettings();
   }
   // Actualizar UI del admin si está abierto
   _refreshBgThemeUI();
@@ -3098,8 +3162,9 @@ function _renderGamesBatch(list, start, count, replace){
       ' width="120" height="120"'+
       ' loading="'+(_absIdx < 8 ? 'eager' : 'lazy')+'" decoding="async" fetchpriority="'+(_absIdx < 4 ? 'high' : 'auto')+'"'+
       ' referrerpolicy="no-referrer"'+
+      (/^https?:/i.test(_thumb)?' data-orig="'+_thumb.replace(/"/g,'&quot;')+'"':'')+
       ' onload="this.classList.add(\'loaded\')"'+
-      ' onerror="this.classList.add(\'loaded\');this.style.opacity=\'.35\'">';
+      ' onerror="_jdImgErr(this)">';
     /* ── VERSION PILL — bajo el ícono, mismo tamaño que mod label ── */
     var _verTxt = (g.ver || g.version || '').toString().trim();
     var _verHtml = _verTxt ? '<span translate="no" class="notranslate jd-ver-pill">'+_verTxt.replace(/[<>]/g,'')+'</span>' : '';
@@ -4943,8 +5008,18 @@ var _SCENE_MAX=(function(){
   return 90; // Desktop/laptop
 })();
 
+// Temporizadores de escena rastreados: antes, cada re-aplicación dejaba intervalos
+// vivos que se acumulaban y saturaban la CPU después de muchos cambios del panel.
+var _jdSceneIvs=[];
+function _jdKillSceneTimers(){ _jdSceneIvs.forEach(function(id){ clearInterval(id); }); _jdSceneIvs=[]; }
+function _jdRunScene(fn){
+  var orig=window.setInterval;
+  window.setInterval=function(){ var id=orig.apply(window,arguments); _jdSceneIvs.push(id); return id; };
+  try{ fn(); }finally{ window.setInterval=orig; }
+}
 // Limpiar escena actual
 function _clearScene(){
+  _jdKillSceneTimers();
   clearInterval(_sceneInterval);_sceneInterval=null;
   _sceneDead=true;
   _sceneEls.forEach(function(el){if(el.parentNode)el.parentNode.removeChild(el);});
@@ -5308,7 +5383,7 @@ function activateScene(sceneKey){
     saveSettings();
     _renderSceneSelector();
     if(sceneKey!=='none'&&_SCENE_FNS[sceneKey]){
-      _SCENE_FNS[sceneKey]();
+      _jdRunScene(_SCENE_FNS[sceneKey]);
       showToast('🎨 Escena activada: '+SCENES[sceneKey].label);
     }
   },300);
@@ -5356,9 +5431,12 @@ function _restoreScene(){
   // Toggle checkbox
   var cb=document.getElementById('scene-geo-toggle');
   if(cb)cb.checked=showGeo;
-  // Escena
+  // Escena (primero se limpia la anterior: evita escenas duplicadas al iniciar)
+  _jdKillSceneTimers();
+  _sceneEls.forEach(function(el){if(el.parentNode)el.parentNode.removeChild(el);});
+  _sceneEls=[];
   if(active!=='none'&&_SCENE_FNS[active]){
-    _SCENE_FNS[active]();
+    _jdRunScene(_SCENE_FNS[active]);
   }
 }
 
@@ -5716,7 +5794,12 @@ function _fbListenMods(){
     if(doc.metadata && doc.metadata.fromCache) return;
     var rev = doc.exists ? (Number(doc.data().rev)||0) : 0;
     var known = (typeof window.__jdKnownRev==='function') ? window.__jdKnownRev() : 0;
-    if(rev && rev !== known && typeof window.__jdSync==='function') window.__jdSync(true);
+    if(!rev || rev === known || typeof window.__jdSync!=='function') return;
+    /* Muchos cambios seguidos desde el panel → UNA sola descarga por visitante,
+       repartida en el tiempo (5-12 s) para no saturar ni gastar cuota de Firestore. */
+    clearTimeout(window.__jdModsT);
+    var _isAdm = false; try{ _isAdm = _isAdmin(); }catch(_e){}
+    window.__jdModsT = setTimeout(function(){ if(rev !== window.__jdKnownRev()) window.__jdSync(true); }, _isAdm ? 400 : (5000 + Math.floor(Math.random()*7000)));
   }, function(err){
     if(err && (err.code==='unavailable' || err.code==='failed-precondition')) setTimeout(_fbListenMods, 5000);
   });
@@ -5730,8 +5813,23 @@ function _fbListenConfig(){
   _fbCfgUnsub = _db.collection('siteConfig').doc('main')
     .onSnapshot(function(doc){
       if(!doc.exists) return;
-      var cfg = doc.data();
-      delete cfg.updatedAt;
+      if(doc.metadata && doc.metadata.hasPendingWrites) return;   /* eco de una escritura propia */
+      var _raw = doc.data(); delete _raw.updatedAt;
+      var _sig = ''; try{ _sig = JSON.stringify(_raw); }catch(_e){ _sig = String(Date.now()); }
+      if(_sig === window.__jdCfgSig) return;                       /* nada cambió de verdad */
+      window.__jdCfgSig = _sig;
+      clearTimeout(window.__jdCfgT);
+      /* varios guardados seguidos del panel → se aplican UNA sola vez */
+      window.__jdCfgT = setTimeout(function(){ _jdApplyRemoteCfg(_raw); }, 700);
+    }, function(err){
+      console.error('[Firebase:config] Error:', err.code, err.message);
+      if(err.code === 'unavailable' || err.code === 'failed-precondition'){
+        setTimeout(_fbListenConfig, 3000);
+      }
+    });
+}
+function _jdApplyRemoteCfg(cfg){
+    (function(){
       var prevGames = siteState.gamesList;
       siteState = _mergeState(cfg);
       siteState.gamesList = prevGames; // los juegos vienen de _fbListenMods
@@ -5749,12 +5847,7 @@ function _fbListenConfig(){
         var dlc2=document.getElementById('detail-logo-container');
         if(dlc2){ dlc2.style.borderRadius='20%'; dlc2.style.overflow='hidden'; }
       }
-    }, function(err){
-      console.error('[Firebase:config] Error:', err.code, err.message);
-      if(err.code === 'unavailable' || err.code === 'failed-precondition'){
-        setTimeout(_fbListenConfig, 3000);
-      }
-    });
+    })();
 }
 
 // ════════════════════════════════════════════════════════════════
@@ -5920,9 +6013,13 @@ function _applyAllUI(){
     applyUIChanges();
   if(!window._jdBusy()) renderGames(); else window.__JD_PENDING = true;
   applyTranslations(currentLang);
-    applyYoutubeVideo(); applyInstallVideo(); updateBannerBasedOnFilter();
+    var _vSig=[siteState.youtubeUrl,siteState.youtubeVisible,siteState.installYoutubeUrl,siteState.installVisible].join('|');
+    if(_vSig!==window.__jdVidSig){ window.__jdVidSig=_vSig; applyYoutubeVideo(); applyInstallVideo(); }
+    updateBannerBasedOnFilter();
+    var _sSig=[siteState.bgTheme,siteState.activeScene,siteState.showGeoShapes].join('|');
+    var _sceneChanged=(_sSig!==window.__jdSceneSig); window.__jdSceneSig=_sSig;
     setTimeout(function(){
-      try{ applyBgTheme(siteState.bgTheme||'neon'); _clearScene(); _restoreScene(); }catch(e){}
+      if(_sceneChanged){ try{ applyBgTheme(siteState.bgTheme||'neon'); _clearScene(); _restoreScene(); }catch(e){} }
       _applyAllUIBusy = false;
     }, 100);
   }catch(e){ _applyAllUIBusy = false; }
@@ -6174,8 +6271,10 @@ function irADescarga(gameId, modo) {
       };
       var payloadStr = JSON.stringify(payload);
       try { sessionStorage.setItem('jd_dl_payload', payloadStr); } catch(e){}
-      try { localStorage.setItem('jd_dl_payload', payloadStr); } catch(e){}
-      try { localStorage.setItem('jd_dl_payload_bk', payloadStr); } catch(e){}
+      /* localStorage: misma copia pero SIN imagen base64 (evita llenar la cuota) */
+      var _lsPayload = payloadStr;
+      if (/^data:/.test(payload.thumb||'')) { try { var _pl = JSON.parse(payloadStr); _pl.thumb=''; _lsPayload = JSON.stringify(_pl); } catch(_e){} }
+      try { localStorage.setItem('jd_dl_payload', _lsPayload); } catch(e){}
     } catch(e) {}
   }
 
@@ -6777,13 +6876,57 @@ window.addEventListener('load', function(){
 </script>
 <script>(function(){try{var p=window.__jdPendingDetail;if(p&&typeof showDetail==='function'){window.__jdPendingDetail=null;showDetail(p);}}catch(e){}})();</script>
 
+<script>
+/* ══ JD FRESH-GUARD v1 (2026-12-04) ══
+   Quien entra después de días/semanas podía recibir el HTML viejo desde un Service
+   Worker antiguo del propio sitio (con caché). Aquí se elimina SOLO ese tipo de SW
+   (el que guarda páginas en caché y no es el de anuncios/notificaciones) y sus cachés.
+   El SW de Monetag (usa importScripts, sin caché de páginas) NO se toca. */
+(function(){
+  if(!('serviceWorker' in navigator)) return;
+  function isSiteCacheSW(txt){
+    txt=String(txt||'');
+    var caches=/caches\.open|cache\.addAll|caches\.match/.test(txt);
+    var ads=/importScripts|zoneId|monetag|propeller|push/i.test(txt);
+    return caches && !ads;
+  }
+  function run(){
+    navigator.serviceWorker.getRegistrations().then(function(regs){
+      regs.forEach(function(reg){
+        var w=reg.active||reg.waiting||reg.installing; if(!w||!w.scriptURL) return;
+        fetch(w.scriptURL,{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(txt){
+          if(!isSiteCacheSW(txt)) return;
+          reg.unregister().catch(function(){});
+          if(window.caches&&caches.keys) caches.keys().then(function(ks){ ks.forEach(function(k){ caches.delete(k); }); });
+          /* si ESTA página la sirvió ese SW viejo, se recarga UNA sola vez con la versión nueva */
+          try{
+            var ctl=navigator.serviceWorker.controller;
+            if(ctl&&ctl.scriptURL===w.scriptURL&&!sessionStorage.getItem('jd_sw_fix')){
+              sessionStorage.setItem('jd_sw_fix','1'); location.reload();
+            }
+          }catch(e){}
+        }).catch(function(){});
+      });
+    }).catch(function(){});
+  }
+  if(document.readyState==='complete') setTimeout(run,1500); else window.addEventListener('load',function(){ setTimeout(run,1500); });
+})();
+/* Desliza fluido: mientras el usuario hace scroll se pausan las animaciones decorativas */
+(function(){
+  var t=0, on=false, root=document.documentElement;
+  window.addEventListener('scroll',function(){
+    if(!on){ on=true; root.classList.add('jd-scrolling'); }
+    clearTimeout(t); t=setTimeout(function(){ on=false; root.classList.remove('jd-scrolling'); },160);
+  },{passive:true});
+})();
+</script>
 <!-- ══ JD ROLLOUT 100% — limpieza de versiones antiguas (Ad Maven) ══
      Se ejecuta DESPUÉS de load, así nunca interrumpe a los tags de Monetag.
      No recarga la página; solo elimina Service Workers y cachés viejas que
      podían seguir sirviendo el HTML antiguo a usuarios recurrentes. ══ -->
 <script>
 (function(){
-  var B='2026.11.10-adfirst-1';
+  var B='2026.12.04-fix-1';
   function clean(){
     /* Ya NO se borran Service Workers ni cachés: el Service Worker de Monetag
        (notificaciones push) debe seguir vivo para que sus impresiones cuenten. */
@@ -6803,12 +6946,12 @@ function jdUpdateSummary(){}
 /* Fecha completa en tarjetas: "11 de noviembre de 2026" */
 function jdRefreshDates(){
   Array.prototype.forEach.call(document.querySelectorAll('.jd-date[data-ts]'),function(e){ e.textContent=window._jdDateTxt(Number(e.getAttribute('data-ts'))); });
-  var d=document.getElementById('det-lastupd'); if(d&&d.dataset.ts) d.textContent=jdFmtDate(Number(d.dataset.ts),true);
+  var d=document.getElementById('det-lastupd'); if(d&&d.dataset.ts) d.textContent=window._jdDateTxt(Number(d.dataset.ts));
 }
 function jdDetailExtras(game){
   try{
     var d=document.getElementById('det-lastupd');
-    if(d){ if(game.timestamp>0){ d.dataset.ts=game.timestamp; d.textContent=jdFmtDate(game.timestamp,true);} else { d.dataset.ts=''; d.textContent='—'; } }
+    if(d){ if(game.timestamp>0){ d.dataset.ts=game.timestamp; d.textContent=window._jdDateTxt(game.timestamp);} else { d.dataset.ts=''; d.textContent='—'; } }
     JDI18N.apply(document.getElementById('det-newver'));
   }catch(e){}
 }

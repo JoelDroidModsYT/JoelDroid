@@ -2177,3 +2177,34 @@ html.light-mode,html.light-mode body,body.light-mode{background:#f0f4f8!importan
 /* ══ v2026.11.12 — fecha compacta (mantiene las filas originales), badges intactos ══ */
 .jd-date{font-size:7px!important;line-height:1!important;margin:0 0 2px!important;white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis;text-align:center;opacity:.75;font-weight:700}
 .jd-mod-badge,.jd-upd-badge,.jd-ver-pill{white-space:nowrap!important;max-width:none!important;overflow:visible!important;text-overflow:clip!important}
+
+/* ══ v2026.12.04 — fecha completa, fluidez al deslizar ══ */
+/* Fecha: "13 de diciembre de 2026" completa (hasta 2 líneas), color de acento legible */
+.jd-date{
+  font-size:8px!important;line-height:1.2!important;margin:1px 0 3px!important;
+  white-space:normal!important;overflow:visible!important;text-overflow:clip!important;
+  text-align:center;opacity:1!important;font-weight:800!important;letter-spacing:.01em;
+  color:#60a5fa!important;min-height:2.4em;display:flex;align-items:center;justify-content:center;
+  text-wrap:balance;
+}
+.light-mode .jd-date{color:#1d4ed8!important}
+#det-lastupd{color:#60a5fa;font-weight:900;text-transform:none}
+.light-mode #det-lastupd{color:#1d4ed8}
+
+/* La barra superior ya es 98% opaca: el desenfoque no se ve pero cuesta mucho al deslizar */
+nav{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+
+/* Mientras el usuario desliza, las animaciones decorativas se pausan (sin tirones) */
+.jd-scrolling .animated-background *,
+.jd-scrolling .scene-el,
+.jd-scrolling .bg-shape,
+.jd-scrolling .bg-particle,
+.jd-scrolling .btn-dl-card::before,
+.jd-scrolling #det-download-home-btn{animation-play-state:paused!important}
+.jd-scrolling .jd-card{transition:none!important}
+
+/* Usuarios que piden menos movimiento: sin fondo animado */
+@media (prefers-reduced-motion:reduce){
+  .animated-background,.scene-el{display:none!important}
+}
+.jd-scrolling body > div[style*="animation"]{animation-play-state:paused!important}
