@@ -592,6 +592,7 @@ body{
         <h3 class="font-bold uppercase text-blue-400">Gestión de Juegos</h3>
         <button style="width:100%;padding:13px;border:none;border-radius:16px;background:linear-gradient(135deg,#2563eb,#06b6d4);color:#fff;font-size:11px;font-weight:900;letter-spacing:.07em;text-transform:uppercase;cursor:pointer;box-shadow:0 0 18px rgba(37,99,235,.5);margin-top:10px" onclick="openGameEditor()">Agregar Nuevo Juego</button>
         <button style="width:100%;padding:11px;border:1px solid rgba(16,185,129,.35);border-radius:14px;background:rgba(16,185,129,.12);color:#34d399;font-size:10px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;margin-top:8px" onclick="optimizeGameIconsBase64()">🚀 Optimizar iconos en base64</button>
+        <button style="width:100%;padding:11px;border:1px solid rgba(251,191,36,.4);border-radius:14px;background:rgba(251,191,36,.12);color:#fbbf24;font-size:10px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;margin-top:8px" onclick="jdRestoreIconsFromGist()">🛟 Recuperar iconos en blanco (historial GitHub)</button>
         <div id="icon-migration-status" style="display:none;margin-top:8px;padding:9px 11px;border-radius:10px;background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.25);color:#34d399;font-size:10px;font-weight:800;line-height:1.45"></div>
         <div id="game-list-editor" class="mt-4 space-y-2"></div>
       </div>
@@ -904,7 +905,7 @@ function _fileToOptimizedDataURL(file, maxW, quality){
         var w=img.width,h=img.height;
         if(w>maxW){ h=Math.round(h*(maxW/w)); w=maxW; }
         var c=document.createElement('canvas'); c.width=w; c.height=h;
-        c.getContext('2d').drawImage(img,0,0,w,h);
+        var cx=c.getContext('2d'); cx.fillStyle='#ffffff'; cx.fillRect(0,0,w,h); cx.imageSmoothingQuality='high'; cx.drawImage(img,0,0,w,h);
         URL.revokeObjectURL(url);
         resolve(c.toDataURL('image/jpeg',quality));
       };
@@ -960,7 +961,7 @@ function _uploadIconBlob(blob, gameId, fileName){
   return _blobToDataURL(blob);
 }
 function _uploadIconFile(file, gameId){
-  return _fileToOptimizedDataURL(file, 256, 0.72);
+  return _fileToOptimizedDataURL(file, 192, 0.8);
 }
 function _uploadDataIcon(dataURL, gameId){
   return _optimizeDataURL(dataURL, 320, 0.76);
@@ -974,7 +975,7 @@ function _urlToOptimizedDataURL(url){
     .then(function(blob){
       var name=_safeFileName((url.split('/').pop()||'playstore-icon').split('?')[0]||'playstore-icon.jpg');
       var file=new File([blob],name,{type:blob.type||'image/jpeg'});
-      return _fileToOptimizedDataURL(file,320,0.76);
+      return _fileToOptimizedDataURL(file,192,0.8);
     });
 }
 function _setIconMigrationStatus(msg,color){
@@ -1014,6 +1015,7 @@ function _initFirebase(){
           if(!_isAdmin())return;
           _db.collection('mods').limit(1).get()
             .then(function(snap){if(snap.empty&&siteState.gamesList&&siteState.gamesList.length>0)_autoMigrateToFirestore();})
+            .then(function(){setTimeout(function(){try{jdRestoreIconsFromGist(true);}catch(e){}},2500);})
             .catch(function(){});
         },800);
       }else if(user){
@@ -1030,6 +1032,7 @@ function _initFirebase(){
   }
 }
 
+var _JD_THUMBS={}; /* último icono bueno conocido por juego: nunca se publica un icono vacío si ya existía uno */
 function _fbListenMods(){
   if(!_db)return;
   if(_fbModsUnsub){_fbModsUnsub();_fbModsUnsub=null;}
@@ -1040,6 +1043,8 @@ function _fbListenMods(){
       if(!d.name&&d.nombre)d.name=d.nombre;
       if(!d.description&&d.descripcion)d.description=d.descripcion;
       if(!d.thumb&&d.imagen)d.thumb=d.imagen;
+      if(!d.thumb&&d.icon)d.thumb=d.icon;
+      if(d.thumb)_JD_THUMBS[String(d.id)]=d.thumb; else if(_JD_THUMBS[String(d.id)])d.thumb=_JD_THUMBS[String(d.id)];
       if(!d.timestamp)d.timestamp=0;
       return d;
     });
@@ -1124,13 +1129,17 @@ function _fbSaveSiteConfig(_silent){
   }catch(e){showToast('❌ Error: '+_fbErrMsg(e));_updateSyncUI(false,'❌ '+_fbErrMsg(e));}
 }
 
+function _jdNoEmptyMedia(g){var c=Object.assign({},g);
+  if(!c.thumb)delete c.thumb; delete c.imagen; delete c.icon;
+  if(!Array.isArray(c.screenshots)||!c.screenshots.length)delete c.screenshots;
+  return c;}
 function _autoMigrateToFirestore(){
   if(!_db||!_isAdmin())return;
   var games=siteState.gamesList;if(!games||!games.length)return;
   var batch=_db.batch();
   games.forEach(function(g,i){
     var ref=_db.collection('mods').doc(String(g.id));
-    batch.set(ref,Object.assign({},g,{order:i,updatedAt:firebase.firestore.FieldValue.serverTimestamp(),createdAt:firebase.firestore.FieldValue.serverTimestamp()}),{merge:true});
+    batch.set(ref,Object.assign({},_jdNoEmptyMedia(g),{order:i,updatedAt:firebase.firestore.FieldValue.serverTimestamp(),createdAt:firebase.firestore.FieldValue.serverTimestamp()}),{merge:true});
   });
   batch.commit().then(function(){showToast('✅ '+games.length+' mods sincronizados 🌍');_fbSaveSiteConfig();}).catch(function(){});
 }
@@ -1141,7 +1150,7 @@ function fbMigrateLocalGames(){
   if(!games.length){showToast('Sin juegos para migrar');return;}
   var batch=_db.batch();
   games.forEach(function(g,i){
-    batch.set(_db.collection('mods').doc(String(g.id)),Object.assign({},g,{order:i,updatedAt:firebase.firestore.FieldValue.serverTimestamp(),createdAt:firebase.firestore.FieldValue.serverTimestamp()}),{merge:true});
+    batch.set(_db.collection('mods').doc(String(g.id)),Object.assign({},_jdNoEmptyMedia(g),{order:i,updatedAt:firebase.firestore.FieldValue.serverTimestamp(),createdAt:firebase.firestore.FieldValue.serverTimestamp()}),{merge:true});
   });
   batch.commit().then(function(){showToast('✅ '+games.length+' juegos publicados 🌍');_fbSaveSiteConfig();_jdPublishAll();}).catch(function(e){showToast('❌ '+e.message);});
 }
@@ -1224,7 +1233,9 @@ function fbDiagnostico(){
 
 /* ═══ JD-FIX: guardado robusto ═══ */
 function _liteGames(list){return (list||[]).map(function(g){var c=Object.assign({},g);
-  if(typeof c.thumb==='string'&&c.thumb.indexOf('data:')===0)c.thumb='';
+  /* FIX ICONOS: antes se ponía thumb='' y ese vacío terminaba subiéndose a Firebase y a games.json (iconos en blanco).
+     Ahora el icono optimizado se conserva; si fuera enorme, se QUITA la clave (nunca se escribe vacío). */
+  if(typeof c.thumb==='string'&&c.thumb.indexOf('data:')===0&&c.thumb.length>60000)delete c.thumb;
   if(Array.isArray(c.screenshots))c.screenshots=c.screenshots.filter(function(u){return typeof u==='string'&&u.indexOf('data:')!==0;});
   return c;});}
 function _liteState(){var c=Object.assign({},siteState);c.gamesList=_liteGames(siteState.gamesList);return c;}
@@ -1791,7 +1802,7 @@ function _prepareGameMediaForFirestore(data){
   var screens = Array.isArray(data.screenshots) ? data.screenshots.slice(0,4) : [];
   var tasks = [];
   if(_isDataImage(data.thumb)){
-    tasks.push(_optimizeDataURL(data.thumb,320,0.74).then(function(u){ data.thumb=u; }));
+    tasks.push(_optimizeDataURL(data.thumb,192,0.8).then(function(u){ data.thumb=u; }));
   }
   screens.forEach(function(u,i){
     if(_isDataImage(u)){
@@ -1991,6 +2002,49 @@ function deleteGameGlobal(gameId){
   else{siteState.gamesList=siteState.gamesList.filter(function(g){return String(g.id)!==String(gameId);});saveSettings();renderGameEditorList();showToast('🗑️ Eliminado localmente');}
 }
 
+/* RECUPERAR ICONOS: busca en el historial del Gist de games.json la última versión donde cada juego tenía icono,
+   lo guarda en Firebase y vuelve a publicar games.json. */
+var _jdRestoring=false;
+function jdRestoreIconsFromGist(auto){
+  if(_jdRestoring)return; if(!_db||!_isAdmin()){ if(!auto)showToast('🔒 Inicia sesión como admin'); return; }
+  var list=siteState.gamesList||[]; var faltan=list.filter(function(g){return !g.thumb;});
+  if(!faltan.length){ if(!auto){_setIconMigrationStatus('✅ Todos los juegos ya tienen icono.','#10b981');showToast('✅ No hay iconos en blanco');} return; }
+  _jdRestoring=true;
+  _setIconMigrationStatus('⏳ Buscando iconos de '+faltan.length+' juegos en el historial de GitHub...','#fbbf24');
+  var cfg=_ghCfg||_loadGHConfig(); var h={}; if(cfg&&cfg.token)h.Authorization='token '+cfg.token;
+  var norm=function(x){return String(x||'').toLowerCase().replace(/\s+/g,' ').trim();};
+  var found={}; var pend=faltan.slice();
+  fetch('https://api.github.com/gists/'+GAMES_GIST_ID,{headers:h,cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('GitHub '+r.status);return r.json();})
+  .then(function(gist){
+    var vers=(gist.history||[]).map(function(x){return x.version;});
+    var i=0;
+    function step(){
+      if(!pend.length||i>=vers.length||i>=60)return Promise.resolve();
+      var v=vers[i++];
+      return fetch('https://gist.githubusercontent.com/JoelDroidModsYT/'+GAMES_GIST_ID+'/raw/'+v+'/games.json',{cache:'force-cache'})
+        .then(function(r){return r.ok?r.json():null;}).catch(function(){return null;})
+        .then(function(j){
+          var gs=(j&&j.games)||[]; var byId={},byName={};
+          gs.forEach(function(g){var t=g.thumb||g.imagen||g.icon; if(t){byId[String(g.id)]=t; byName[norm(g.name||g.nombre)]=t;}});
+          pend=pend.filter(function(g){var t=byId[String(g.id)]||byName[norm(g.name)]; if(t){found[String(g.id)]=t;return false;} return true;});
+          _setIconMigrationStatus('⏳ Revisando versión '+i+'/'+Math.min(vers.length,60)+' · recuperados '+Object.keys(found).length+'/'+faltan.length,'#fbbf24');
+          return step();
+        });
+    }
+    return step();
+  }).then(function(){
+    var ids=Object.keys(found); if(!ids.length)throw new Error('No se encontraron iconos anteriores');
+    var b=_db.batch();
+    ids.forEach(function(id){ _JD_THUMBS[id]=found[id];
+      var g=list.find(function(x){return String(x.id)===id;}); if(g)g.thumb=found[id];
+      b.set(_db.collection('mods').doc(id),{thumb:found[id]},{merge:true}); });
+    return b.commit().then(function(){
+      _jdRestoring=false; renderGameEditorList();
+      _setIconMigrationStatus('✅ '+ids.length+' iconos recuperados'+(pend.length?(' · '+pend.length+' sin icono anterior (súbelos a mano)'):'')+'. Publicando games.json...','#10b981');
+      showToast('✅ '+ids.length+' iconos recuperados'); _jdPublishAll();
+    });
+  }).catch(function(e){ _jdRestoring=false; _setIconMigrationStatus('⚠️ '+(e&&e.message||e),'#f59e0b'); if(!auto)showToast('⚠️ '+(e&&e.message||e)); });
+}
 function optimizeGameIconsBase64(){
   if(!_fbReady||!_db||!_isAdmin()){showToast('🔒 Inicia sesión como admin y espera Firebase');return;}
   var games=(siteState.gamesList||[]).filter(function(g){return _isDataImage(g.thumb||g.imagen||g.icon||'');});
@@ -2032,7 +2086,7 @@ function _buildGamesPayload(list){
       id:                   String(g.id),
       name:                 g.name || g.nombre || '',
       description:          g.description || g.descripcion || '',
-      thumb:                g.thumb || g.imagen || g.icon || '',
+      thumb:                g.thumb || g.imagen || g.icon || _JD_THUMBS[String(g.id)] || '',
       ver:                  g.ver || g.version || '',
       size:                 g.size || g.peso || '',
       visible:              g.visible !== false,
@@ -2102,6 +2156,12 @@ function _syncGamesToGistWithCallback(cb,list){
   var cfg = _ghCfg || _loadGHConfig();
   if(!cfg || !cfg.token){ if(cb) cb(false, 'Sin token GitHub'); return; }
 
+  var _src=(list||siteState.gamesList||[]); var _sin=_src.filter(function(g){return !(g.thumb||g.imagen||g.icon||_JD_THUMBS[String(g.id)]);}).length;
+  if(_src.length===0 || (_src.length>3 && _sin>_src.length/2)){
+    if(cb) cb(false,'Publicación bloqueada: '+(_src.length?_sin+' de '+_src.length+' juegos sin icono':'lista vacía')+'. Pulsa "Recuperar iconos en blanco".');
+    try{jdRestoreIconsFromGist(true);}catch(e){}
+    return;
+  }
   fetch('https://api.github.com/gists/' + GAMES_GIST_ID, {
     method: 'PATCH',
     headers: {
