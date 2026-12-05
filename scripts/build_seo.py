@@ -112,9 +112,6 @@ def save_image(src, dest_base):
 def iso(ts):
     try: return datetime.fromtimestamp(int(ts) / 1000, tz=timezone.utc).strftime("%Y-%m-%d")
     except Exception: return ""
-def nice(ts):
-    try: return datetime.fromtimestamp(int(ts) / 1000, tz=timezone.utc).strftime("%B %-d, %Y")
-    except Exception: return ""
 def write_if_changed(p, text):
     if not p.exists() or p.read_text("utf-8") != text: p.write_text(text, encoding="utf-8")
 
@@ -131,7 +128,7 @@ def set_meta(h, attr, key, value):
 
 def build(games):
     tpl = INDEX.read_text("utf-8")
-    for need in ("<!-- RECOMMENDED GAMES SECTION -->", "<meta charset=\"UTF-8\">", "<!--JD-SEO-LINKS-->", "<!--/JD-SEO-LINKS-->", "</body>", "</head>"):
+    for need in ("<meta charset=\"UTF-8\">", "<!--JD-SEO-LINKS-->", "<!--/JD-SEO-LINKS-->", "</body>", "</head>"):
         if need not in tpl: sys.exit(f"index.html no contiene {need!r}: no se toca nada")
     fixed, items, seen = fixed_slug_map(tpl), [], set()
     for g in games:
@@ -151,8 +148,9 @@ def build(games):
         info[g["_slug"]] = (icon, shots)
 
     # enlaces rastreables en el index (Google descubre cada juego por enlaces normales)
-    links = ('<nav id="jd-seo-links" lang="en" aria-label="Android MOD APK games"><details><summary>Browse all ' + str(len(items)) + ' Android MOD APK games</summary><ul>' +
-             "".join(f'<li><a href="/mod/{g["_slug"]}/">{E(g["_name"])}</a></li>' for g in items) + "</ul></details></nav>")
+    links = ('<nav id="jd-seo-links" lang="en" style="max-width:860px;margin:30px auto;padding:0 18px;font-size:14px;line-height:2">'
+             '<h2 style="font-size:1.1rem">Android MOD APK games</h2><p>' +
+             " · ".join(f'<a href="/mod/{g["_slug"]}/">{E(g["_name"])} MOD APK</a>' for g in items) + "</p></nav>")
     tpl = re.sub(r"<!--JD-SEO-LINKS-->.*?<!--/JD-SEO-LINKS-->", lambda m: "<!--JD-SEO-LINKS-->\n" + links + "\n<!--/JD-SEO-LINKS-->", tpl, flags=re.S)
     write_if_changed(INDEX, tpl)
 
@@ -168,15 +166,13 @@ def build(games):
         rows = [("Game", name), ("Platform", "Android"), ("Version", ver), ("Size", size), ("MOD features", ", ".join(dict.fromkeys(mods + feats)) or "Modified version"), ("Last update", g.get("lastUpdate") or iso(g.get("timestamp")))]
         lis = "".join(f"<li>{E(x)}</li>" for x in dict.fromkeys(mods + feats))
         rel = "".join(f'<li><a href="/mod/{x["_slug"]}/">{E(x["_name"])} MOD APK</a></li>' for x in [y for y in items if y is not g][:8])
-        chips = "".join(f'<span class="mod-tag">{E(x)}</span>' for x in dict.fromkeys(mods + feats))
-        specs = "".join(f'<div class="jd-seo-spec"><small>{k}</small><b>{E(v)}</b></div>' for k, v in (("Version", ver), ("Size", size), ("Platform", "Android"), ("Updated", nice(g.get("timestamp")) or g.get("lastUpdate") or "")) if v)
-        H = lambda icon, txt: f'<h4 class="text-[13px] font-black uppercase flex items-center gap-2"><i data-lucide="{icon}" class="w-4 h-4 text-blue-500"></i><span>{txt}</span></h4>'
-        block = (f'<!--JD-SEO-GAME--><section id="jd-seo-game" lang="en" class="px-6 mt-10 space-y-4">{H("download-cloud", E(name) + " MOD APK - download guide")}'
-                 + f'<div class="desc-premium-box"><p class="text-xs leading-relaxed opacity-80 font-medium">'
-                 + (E(about) if about else f'Download {E(name)} MOD APK{(" v"+E(ver)) if ver else ""} for Android{(" with "+E(kw)) if kw else ""}.') + '</p></div>'
-                 + (f'<div class="flex flex-wrap gap-2">{chips}</div>' if chips else "") + (f'<div class="jd-seo-specs">{specs}</div>' if specs else "")
-                 + H("list-checks", f"How to install {E(name)} MOD APK")
-                 + '<ol class="jd-seo-steps"><li>Download the APK with the buttons on this page.</li><li>Allow installs from your browser or file manager in Android settings.</li><li>Open the downloaded file and tap Install.</li><li>If the original game is installed, uninstall it first to avoid conflicts.</li></ol></section>')
+        block = (f'<style>{SEO_CSS}</style><section id="jd-seo-game" lang="en"><h2>{E(name)} MOD APK{" v"+E(ver) if ver else ""}</h2>'
+                 + (f'<p>{E(about)}</p>' if about else f'<p>Download {E(name)} MOD APK for Android{(" with "+E(kw)) if kw else ""}.</p>')
+                 + "<table>" + "".join(f"<tr><td>{k}</td><td>{E(v)}</td></tr>" for k, v in rows if v) + "</table>"
+                 + (f"<h3>MOD features</h3><ul>{lis}</ul>" if lis else "")
+                 + ('<h3>Screenshots</h3><div class="shots">' + "".join(f'<img src="{E(u)}" alt="{E(name)} MOD APK screenshot {i+1}" loading="lazy" height="220">' for i, u in enumerate(shots)) + "</div>" if shots else "")
+                 + f"<h3>How to install {E(name)} MOD APK</h3><ol><li>Download the APK from this page.</li><li>Allow installs from your browser or file manager in Android settings.</li><li>Open the file and tap Install.</li></ol>"
+                 + (f"<h3>More Android MOD games</h3><ul>{rel}</ul>" if rel else "") + "</section>")
         ld = json.dumps({"@context": "https://schema.org", "@graph": [
             {"@type": "WebPage", "@id": url, "url": url, "name": title, "description": meta, "inLanguage": "en", "primaryImageOfPage": {"@type": "ImageObject", "url": img}, **({"dateModified": iso(g.get("timestamp"))} if iso(g.get("timestamp")) else {})},
             {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": SITE + "/"}, {"@type": "ListItem", "position": 2, "name": f"{name} MOD APK", "item": url}]}]}, ensure_ascii=False)
@@ -191,10 +187,7 @@ def build(games):
         boot = (f'{MARK}<script>window.__JD_SEO={json.dumps({"title": title, "desc": meta}, ensure_ascii=False)};'
                 f'try{{history.replaceState(null,"","/?mod={slug}")}}catch(e){{}}</script>')  # la URL pasa a /?mod=slug ANTES de cargar nada: rutas, CSS y app funcionan igual que en la raiz
         h = h.replace('<meta charset="UTF-8">', '<meta charset="UTF-8">' + boot, 1)
-        ANCH = "<!-- RECOMMENDED GAMES SECTION -->"
-        if ANCH not in h: sys.exit("index.html no contiene la zona 'RECOMMENDED GAMES SECTION': no se toca nada")
-        h = h.replace(ANCH, block + ANCH, 1)
-        h = h.replace("</body>", f'<script type="application/ld+json" id="jd-seo-ld">{ld}</script></body>', 1)
+        h = h.replace("</body>", f'<script type="application/ld+json" id="jd-seo-ld">{ld}</script>{block}</body>', 1)
         out = MOD_DIR / slug / "index.html"; out.parent.mkdir(parents=True, exist_ok=True); write_if_changed(out, h)
 
     old_hub = MOD_DIR / "index.html"
