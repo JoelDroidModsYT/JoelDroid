@@ -138,7 +138,8 @@ def build(games):
         raw = str(g.get("name") or "").strip()
         if not raw or g.get("visible") is False: continue
         slug = fixed.get(str(g.get("id"))) or app_slug(g.get("slug") or g.get("nombre_url") or raw)
-        if slug in seen: slug = f"{slug}-{str(g.get('id'))[-4:].lower()}"
+        if slug in seen:
+            print(f"  [aviso] '{raw}' repite la direccion '{slug}': sin pagina propia (el index no la distingue)", file=sys.stderr); continue
         seen.add(slug); g["_slug"], g["_name"] = slug, clean_name(raw) or raw; items.append(g)
     if not items: sys.exit("games.json sin juegos: no se toca nada (proteccion)")
     items.sort(key=lambda g: (-(g.get("timestamp") or 0), g["_name"]))
@@ -197,6 +198,7 @@ def build(games):
         h = h.replace("</body>", f'<script type="application/ld+json" id="jd-seo-ld">{ld}</script></body>', 1)
         out = MOD_DIR / slug / "index.html"; out.parent.mkdir(parents=True, exist_ok=True); write_if_changed(out, h)
 
+    write_if_changed(MOD_DIR / "slugs.json", json.dumps(sorted(seen)))
     old_hub = MOD_DIR / "index.html"
     if old_hub.exists() and MARK in old_hub.read_text("utf-8")[:200]: old_hub.unlink()
     for d in MOD_DIR.iterdir():
