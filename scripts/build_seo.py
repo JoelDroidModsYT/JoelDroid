@@ -4,7 +4,7 @@ Por cada juego de games.json crea /mod/<slug>/index.html = COPIA DE TU index.htm
 en ingles y un bloque de contenido del juego en el HTML. Google lo ve completo; el usuario que hace clic entra
 directo a tu index con la ficha del juego abierta (sin paginas intermedias). Tambien regenera sitemap.xml y la lista
 de enlaces del index.   Uso: python scripts/build_seo.py [--input games.json]"""
-import argparse, base64, hashlib, html, json, os, re, shutil, sys, unicodedata, urllib.request
+import time, argparse, base64, hashlib, html, json, os, re, shutil, sys, unicodedata, urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -24,10 +24,17 @@ def http_get(url, token=None):
         return r.read().decode("utf-8")
 
 def load_games(path=None):
-    if path: raw = Path(path).read_text(encoding="utf-8")
+    if path:
+        raw = Path(path).read_text(encoding="utf-8")
     else:
-        f = json.loads(http_get("https://api.github.com/gists/" + GAMES_GIST_ID, os.environ.get("GITHUB_TOKEN")))["files"]["games.json"]
-        raw = http_get(f["raw_url"]) if f.get("truncated") else f["content"]
+        raw = None
+        try:  # el Gist es publico: SIN token (el token de Actions da 403 en gists)
+            f = json.loads(http_get("https://api.github.com/gists/" + GAMES_GIST_ID))["files"]["games.json"]
+            raw = http_get(f["raw_url"]) if f.get("truncated") else f["content"]
+        except Exception as e:
+            print("  [aviso] API de gists fallo, uso la URL raw:", e, file=sys.stderr)
+        if raw is None:  # respaldo: la misma URL que usa tu index
+            raw = http_get(f"https://gist.githubusercontent.com/JoelDroidModsYT/{GAMES_GIST_ID}/raw/games.json?v={int(time.time())}")
     d = json.loads(raw); return d["games"] if isinstance(d, dict) else d
 
 # ---- slug: MISMO algoritmo que el index (_jdNormalizePublicSlug) + mapa fijo de ids ----
