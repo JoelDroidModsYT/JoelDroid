@@ -1,12 +1,6 @@
-# JoelDroid Mods — robots.txt
-# Indexación masiva del catálogo dinámico (?mod=slug).
-# Bloqueo de hashes de descarga (?id=), página de descarga y tracking.
-
+# JoelDroid Mods - robots.txt
 User-agent: *
 Allow: /
-Allow: /*?mod=
-Allow: /*&mod=
-
 Disallow: /descarga.html
 Disallow: /descarga
 Disallow: /*?id=

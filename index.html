@@ -175,7 +175,7 @@ window._jdImgErr=function(img){
     var params=new URLSearchParams(window.location.search||'');
     var mod=(params.get('mod')||'').trim();
     var canonical=base;
-    if(mod && /^[A-Za-z0-9_-]{1,90}$/.test(mod)) canonical=base+'?mod='+encodeURIComponent(mod);
+    if(mod && /^[A-Za-z0-9_-]{1,90}$/.test(mod)) canonical=base+'mod/'+encodeURIComponent(mod)+'/';
     var link=document.getElementById('jd-canonical')||document.querySelector('link[rel="canonical"]');
     if(link) link.setAttribute('href', canonical);
     var og=document.querySelector('meta[property="og:url"]');
@@ -2927,7 +2927,7 @@ function _jdUpdateItemListJsonLd(games){
     var base='https://joeldroidmods.com/';
     var top=(games||[]).filter(function(g){return g && g.visible!==false;}).slice(0,100);
     var items=top.map(function(g,i){
-      var url = base+'?mod='+encodeURIComponent(_jdSlug(g));
+      var url = base+'mod/'+encodeURIComponent(_jdSlug(g))+'/';
       return {
         "@type":"ListItem","position":i+1,
         "url": url,
@@ -2965,7 +2965,7 @@ function _jdUpdateItemListJsonLd(games){
             "name": match.name||'',
             "applicationCategory":"GameApplication",
             "operatingSystem":"Android",
-            "url": base+'?mod='+encodeURIComponent(gid),
+            "url": base+'mod/'+encodeURIComponent(gid)+'/',
             "image": match.thumb||match.image||(base+'logo.png'),
             "description": (match.description||'').toString().slice(0,300),
             "softwareVersion": match.ver||'',
@@ -2974,15 +2974,15 @@ function _jdUpdateItemListJsonLd(games){
           });
           // Sincroniza title/description/canonical para esta vista de juego
           try{
-            var t = (match.name||'') + ' MOD APK — JoelDroid Mods YT';
+            var t = (match.name||'') + ' MOD APK — JoelDroid Mods YT'; if(window.__JD_SEO) t=window.__JD_SEO.title;
             document.title = t;
             var setM = function(sel,attr,val){ var el=document.querySelector(sel); if(el) el.setAttribute(attr,val); };
-            var desc = (match.description||('Descarga '+match.name+' MOD APK gratis y seguro.')).toString().slice(0,200);
+            var desc = (match.description||('Descarga '+match.name+' MOD APK gratis y seguro.')).toString().slice(0,200); if(window.__JD_SEO) desc=window.__JD_SEO.desc;
             setM('meta[name="description"]','content',desc);
             setM('meta[property="og:title"]','content',t);
             setM('meta[property="og:description"]','content',desc);
-            setM('meta[property="og:url"]','content', base+'?mod='+encodeURIComponent(gid));
-            setM('link[rel="canonical"]','href', base+'?mod='+encodeURIComponent(gid));
+            setM('meta[property="og:url"]','content', base+'mod/'+encodeURIComponent(gid)+'/');
+            setM('link[rel="canonical"]','href', base+'mod/'+encodeURIComponent(gid)+'/');
             setM('meta[name="twitter:title"]','content',t);
             setM('meta[name="twitter:description"]','content',desc);
             if(match.thumb){ setM('meta[property="og:image"]','content',match.thumb); setM('meta[name="twitter:image"]','content',match.thumb); }
@@ -3408,7 +3408,7 @@ function showDetail(id){
   try{
     var _verT=(game.ver||game.version||'').toString().trim();
     var _vp=_verT?(' '+_verT.replace(/^v\s*/i,'V')):'';
-    document.title=game.name.trim()+' MOD APK'+_vp+' Gratis | JoelDroid';
+    document.title=window.__JD_SEO?window.__JD_SEO.title:game.name.trim()+' MOD APK'+_vp+' Gratis | JoelDroid';
   }catch(e){}
 
   // ══ ACTUALIZAR URL CON ?mod= PARA COMPARTIR ══════════════════════
@@ -3428,7 +3428,7 @@ function showDetail(id){
     var _gameName  = game.name || game.nombre || '';
     var _gameDesc  = game.description || game.descripcion || ('Descarga el MOD APK de ' + _gameName + ' creado por JoelDroid Mods YT');
     var _gameThumb = game.thumb || game.imagen || game.icon || '';
-    var _ogBase    = _jdBaseUrl() + '?mod=' + encodeURIComponent(_slug);
+    var _ogBase    = 'https://joeldroidmods.com/mod/' + encodeURIComponent(_slug) + '/';
 
     var _setMeta = function(sel, attr, val) {
       var el = document.querySelector(sel);
@@ -3440,6 +3440,7 @@ function showDetail(id){
     var _verTag=_verRaw?(' '+_verRaw.replace(/^v\s*/i,'V')):'';
     var _seoTitle=_gameName.trim()+' MOD APK'+_verTag+' Gratis | JoelDroid';
     var _seoDesc=('Descarga '+_gameName.trim()+' MOD APK'+_verTag+' para Android con dinero infinito, monedas infinitas y todo desbloqueado. Actualizado por JoelDroid Mods. '+(_gameDesc||'')).substring(0,158);
+    if(window.__JD_SEO){ _seoTitle=window.__JD_SEO.title; _seoDesc=window.__JD_SEO.desc; }
     _setMeta('meta[property="og:title"]',        'content', _seoTitle);
     _setMeta('meta[name="twitter:title"]',       'content', _seoTitle);
     _setMeta('meta[property="og:description"]',  'content', _seoDesc.substring(0, 158));
@@ -7064,6 +7065,8 @@ try{ if(sessionStorage.getItem('jd_lang_lock')==='1'&&!localStorage.getItem('sel
 
 
 </script>
+<!--JD-SEO-LINKS-->
+<!--/JD-SEO-LINKS-->
 </body>
 
 
