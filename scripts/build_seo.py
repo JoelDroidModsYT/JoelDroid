@@ -135,16 +135,16 @@ def build(games):
         if need not in tpl: sys.exit(f"index.html no contiene {need!r}: no se toca nada")
     fixed, items, seen = fixed_slug_map(tpl), [], set()
     for g in games:
-        raw = str(g.get("name") or "").strip()
+        raw = str(g.get("name") or g.get("nombre") or "").strip()
         if not raw or g.get("visible") is False: continue
-        slug = fixed.get(str(g.get("id"))) or app_slug(g.get("slug") or g.get("nombre_url") or raw)
+        slug = app_slug(g.get("slug") or g.get("nombre_url") or g.get("urlSlug") or raw)  # igual que el index: sale del NOMBRE actual
         if slug in seen:
             print(f"  [aviso] '{raw}' repite la direccion '{slug}': sin pagina propia (el index no la distingue)", file=sys.stderr); continue
         seen.add(slug); g["_slug"], g["_name"] = slug, clean_name(raw) or raw; items.append(g)
     if not items: sys.exit("games.json sin juegos: no se toca nada (proteccion)")
     items.sort(key=lambda g: (-(g.get("timestamp") or 0), g["_name"]))
 
-    info = {}
+    info, pages = {}, {}
     for g in items:
         d = MOD_DIR / g["_slug"]
         icon = save_image(g.get("thumb"), d / "icon")
@@ -197,13 +197,21 @@ def build(games):
         h = h.replace(ANCH, block + ANCH, 1)
         h = h.replace("</body>", f'<script type="application/ld+json" id="jd-seo-ld">{ld}</script></body>', 1)
         out = MOD_DIR / slug / "index.html"; out.parent.mkdir(parents=True, exist_ok=True); write_if_changed(out, h)
+        pages[slug] = (h, str(g.get("id")))
 
+    keep = set(seen)
+    id2slug = {v[1]: k for k, v in pages.items()}
+    for gid, alias in fixed.items():  # fixed = {id del juego: direccion vieja} (tabla JD_SLUG_MAP del index)
+        if alias in seen or gid not in id2slug: continue
+        h0 = pages[id2slug[gid]][0]; new_slug = id2slug[gid]
+        h1 = h0.replace(f'history.replaceState(null,"","/?mod={new_slug}")', f'history.replaceState(null,"","/?mod={alias}")', 1)
+        d = MOD_DIR / alias / "index.html"; d.parent.mkdir(parents=True, exist_ok=True); write_if_changed(d, h1); keep.add(alias)
     write_if_changed(MOD_DIR / "slugs.json", json.dumps(sorted(seen)))
     old_hub = MOD_DIR / "index.html"
     if old_hub.exists() and MARK in old_hub.read_text("utf-8")[:200]: old_hub.unlink()
     for d in MOD_DIR.iterdir():
         f = d / "index.html"
-        if d.is_dir() and d.name not in seen and f.exists() and MARK in f.read_text("utf-8")[:6000]: shutil.rmtree(d)
+        if d.is_dir() and d.name not in keep and f.exists() and MARK in f.read_text("utf-8")[:6000]: shutil.rmtree(d)
 
     urls = [(SITE + "/", iso(items[0].get("timestamp")))] + [(f"{SITE}/mod/{g['_slug']}/", iso(g.get("timestamp"))) for g in items]
     write_if_changed(ROOT / "sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(
