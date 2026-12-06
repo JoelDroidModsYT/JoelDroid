@@ -106,7 +106,7 @@ window._jdImgErr=function(img){
 <!-- App version marker -->
 <script>(function(){var APP_VERSION='2026.12.04-fix-1';window.__JD_APP_VERSION=APP_VERSION;try{localStorage.setItem('__jd_app_version',APP_VERSION);}catch(e){}})();</script>
 
-<!-- ══ SLUG MAP ESTABLE — NO cambia la URL visible a IDs aleatorios ══ -->
+<!-- ══ ALIAS DE ENLACES VIEJOS (solo para abrir links antiguos; la dirección nueva sale del nombre del juego) ══ -->
 <script>(function(){
   var JD_SLUG_MAP = {
     'euro-truck-simulator-2': 'LwoLXfJV5dYt96ipaSYB',
@@ -2906,10 +2906,8 @@ function _jdNormalizePublicSlug(s){
 function _jdPublicSlug(g){
   if(!g) return 'mod';
   var id = String(g.id || '').trim();
-  try{
-    var rev = window.__JD_ID_TO_SLUG || {};
-    if(id && rev[id]) return rev[id];
-  }catch(e){}
+  /* La dirección sale del NOMBRE ACTUAL del juego (cambia solo si cambias el título).
+     La tabla JD_SLUG_MAP ya NO decide la dirección: solo sirve para que los enlaces viejos sigan abriendo. */
   var explicit = (g.slug || g.nombre_url || g.urlSlug || '').toString().trim();
   if(explicit) return _jdNormalizePublicSlug(explicit);
   var name = (g.name || g.nombre || '').toString().trim();
@@ -4256,11 +4254,6 @@ function checkDeepLink(){
     var modSlug  = window.__JD_DEEPLINK.mod;
     var directId = window.__JD_DEEPLINK.id;
     var gameSlug = window.__JD_DEEPLINK.game;
-    try{
-      if(modSlug && !directId && window.__JD_SLUG_MAP && window.__JD_SLUG_MAP[modSlug]){
-        directId = window.__JD_SLUG_MAP[modSlug];
-      }
-    }catch(_mapErr){}
     if(!modSlug && !directId && !gameSlug) return;
 
     function _normSlug(s){
@@ -4292,6 +4285,12 @@ function checkDeepLink(){
           (rawSlug && (rawSlug === String(modSlug) || _normSlug(rawSlug) === incomingNorm)) ||
           generated === incomingNorm || _normSlug(name) === incomingNorm;
       }) || null;
+      if(!found){ /* enlace viejo (alias): solo si ningún juego coincide por nombre */
+        try{
+          var _aid = window.__JD_SLUG_MAP && (window.__JD_SLUG_MAP[modSlug] || window.__JD_SLUG_MAP[incomingNorm]);
+          if(_aid) found = games.find(function(x){ return x.visible !== false && String(x.id) === String(_aid); }) || null;
+        }catch(_mapErr){}
+      }
       if(!found && incomingNorm.length >= 4){
         found = games.find(function(g){
           if(g.visible === false) return false;
@@ -7077,7 +7076,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <script>/* lista de paginas /mod/ ya publicadas (para que el boton Compartir use el enlace nuevo solo si existe) */
 setTimeout(function(){try{fetch('/mod/slugs.json',{cache:'no-cache'}).then(function(r){return r.ok?r.json():[];}).then(function(a){var m={};(a||[]).forEach(function(x){m[x]=1;});window.__JD_MODSET=m;}).catch(function(){});}catch(e){}},2500);</script>
 <!--JD-SEO-LINKS-->
-<nav id="jd-seo-links" lang="en" aria-label="Android MOD APK games"><details><summary>Browse all 36 Android MOD APK games</summary><ul><li><a href="/mod/car-simulator-2/">Car Simulator 2</a></li><li><a href="/mod/bus-simulator-ultimate/">Bus Simulator Ultimate</a></li><li><a href="/mod/elite-auto-brasil/">Elite Auto Brasil</a></li><li><a href="/mod/bus-simulator-indonesia/">Bus Masters India</a></li><li><a href="/mod/global-truck-online/">Off The Road 2</a></li><li><a href="/mod/truck-simulator-ultimate/">Truck Simulator : Ultimate</a></li><li><a href="/mod/projeto-grau-2/">Projeto Grau 2</a></li><li><a href="/mod/truckers-of-europe-3/">Truckers of Europe 3</a></li><li><a href="/mod/car-parking-multiplayer/">Car Parking Multiplayer</a></li><li><a href="/mod/truck-simulator-evo-drive-usa/">Truck Simulator EVO: Drive USA</a></li><li><a href="/mod/truck-simulator-legends-usa/">Truck Simulator Legends Usa</a></li><li><a href="/mod/bus-simulator-coach-master/">Bus Simulator : Coach Master</a></li><li><a href="/mod/american-farming-2/">American Farming 2</a></li><li><a href="/mod/off-the-road-2/">Farming Simulator 26</a></li><li><a href="/mod/subway-surfers/">Subway Surfers</a></li><li><a href="/mod/moto-wheelie-3d/">Moto Wheelie 3D</a></li><li><a href="/mod/car-parking-multiplayer-2/">Car Parking Multiplayer 2</a></li><li><a href="/mod/truckers-brasil-online/">Truckers Brasil Online</a></li><li><a href="/mod/truck-simulator-pro-usa/">Truck Simulator PRO USA</a></li><li><a href="/mod/euro-truck-simulator-2/">Truck Simulator Big Rigs</a></li><li><a href="/mod/rally-fury/">Rally Fury</a></li><li><a href="/mod/bus-simulator-world/">Bus Simulator World</a></li><li><a href="/mod/fr-legends/">FR Legends</a></li><li><a href="/mod/carx-drift-racing-3/">CarX Drift Racing 3</a></li><li><a href="/mod/bus-simulator-2023/">Bus Simulator 2023</a></li><li><a href="/mod/hill-climb-racing/">Hill Climb Racing</a></li><li><a href="/mod/universal-truck-simulator/">Universal Truck Simulator</a></li><li><a href="/mod/grand-truck-simulator-2/">Grand Truck Simulator 2</a></li><li><a href="/mod/truck-simulator-indonesia/">Truck Simulator Indonesia</a></li><li><a href="/mod/world-bus-driving-simulator/">World Bus Driving Simulator</a></li><li><a href="/mod/world-truck-driving-simulator/">World Truck Driving Simulator</a></li><li><a href="/mod/bus-simulator-india/">Bus Simulator India</a></li><li><a href="/mod/drivers-jobs-online-simulator/">DRIVERS JOBS ONLINE SIMULATOR</a></li><li><a href="/mod/off-the-road/">Off The Road</a></li><li><a href="/mod/hungry-shark-world/">Hungry Shark World</a></li><li><a href="/mod/mi-primer/">Mi primer</a></li></ul></details></nav>
+<nav id="jd-seo-links" lang="en" aria-label="Android MOD APK games"><details><summary>Browse all 36 Android MOD APK games</summary><ul><li><a href="/mod/euro-truck-simulator-2/">Truck Simulator Big Rigs</a></li><li><a href="/mod/truck-simulator-legends-usa/">Truck Simulator Legends Usa</a></li><li><a href="/mod/car-simulator-2/">Car Simulator 2</a></li><li><a href="/mod/bus-simulator-ultimate/">Bus Simulator Ultimate</a></li><li><a href="/mod/elite-auto-brasil/">Elite Auto Brasil</a></li><li><a href="/mod/bus-simulator-indonesia/">Bus Masters India</a></li><li><a href="/mod/global-truck-online/">Off The Road 2</a></li><li><a href="/mod/truck-simulator-ultimate/">Truck Simulator : Ultimate</a></li><li><a href="/mod/projeto-grau-2/">Projeto Grau 2</a></li><li><a href="/mod/truckers-of-europe-3/">Truckers of Europe 3</a></li><li><a href="/mod/car-parking-multiplayer/">Car Parking Multiplayer</a></li><li><a href="/mod/truck-simulator-evo-drive-usa/">Truck Simulator EVO: Drive USA</a></li><li><a href="/mod/bus-simulator-coach-master/">Bus Simulator : Coach Master</a></li><li><a href="/mod/american-farming-2/">American Farming 2</a></li><li><a href="/mod/off-the-road-2/">Farming Simulator 26</a></li><li><a href="/mod/subway-surfers/">Subway Surfers</a></li><li><a href="/mod/moto-wheelie-3d/">Moto Wheelie 3D</a></li><li><a href="/mod/car-parking-multiplayer-2/">Car Parking Multiplayer 2</a></li><li><a href="/mod/truckers-brasil-online/">Truckers Brasil Online</a></li><li><a href="/mod/truck-simulator-pro-usa/">Truck Simulator PRO USA</a></li><li><a href="/mod/rally-fury/">Rally Fury</a></li><li><a href="/mod/bus-simulator-world/">Bus Simulator World</a></li><li><a href="/mod/fr-legends/">FR Legends</a></li><li><a href="/mod/carx-drift-racing-3/">CarX Drift Racing 3</a></li><li><a href="/mod/bus-simulator-2023/">Bus Simulator 2023</a></li><li><a href="/mod/hill-climb-racing/">Hill Climb Racing</a></li><li><a href="/mod/universal-truck-simulator/">Universal Truck Simulator</a></li><li><a href="/mod/grand-truck-simulator-2/">Grand Truck Simulator 2</a></li><li><a href="/mod/truck-simulator-indonesia/">Truck Simulator Indonesia</a></li><li><a href="/mod/world-bus-driving-simulator/">World Bus Driving Simulator</a></li><li><a href="/mod/world-truck-driving-simulator/">World Truck Driving Simulator</a></li><li><a href="/mod/bus-simulator-india/">Bus Simulator India</a></li><li><a href="/mod/drivers-jobs-online-simulator/">DRIVERS JOBS ONLINE SIMULATOR</a></li><li><a href="/mod/off-the-road/">Off The Road</a></li><li><a href="/mod/hungry-shark-world/">Hungry Shark World</a></li><li><a href="/mod/mi-primer/">Mi primer</a></li></ul></details></nav>
 <!--/JD-SEO-LINKS-->
 <script type="application/ld+json" id="jd-seo-ld">{"@context": "https://schema.org", "@graph": [{"@type": "WebPage", "@id": "https://joeldroidmods.com/mod/truck-simulator-indonesia/", "url": "https://joeldroidmods.com/mod/truck-simulator-indonesia/", "name": "Truck Simulator Indonesia MOD APK (Unlimited Money & No Ads)", "description": "Download Truck Simulator Indonesia MOD APK v1.1.5 for Android with Unlimited Money & No Ads. File size 1.44 GB. Free and updated.", "inLanguage": "en", "primaryImageOfPage": {"@type": "ImageObject", "url": "https://joeldroidmods.com/mod/truck-simulator-indonesia/icon.jpg"}, "dateModified": "2026-05-21"}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://joeldroidmods.com/"}, {"@type": "ListItem", "position": 2, "name": "Truck Simulator Indonesia MOD APK", "item": "https://joeldroidmods.com/mod/truck-simulator-indonesia/"}]}]}</script></body>
 
