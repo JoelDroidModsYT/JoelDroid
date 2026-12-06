@@ -14,7 +14,7 @@
      location.replace(). ══ -->
 <script>
 (function(){
-  var JD_BUILD='2026.12.05-multitag-2'; // ⚠️ debe ser IDÉNTICO en index.html y descarga.html
+  var JD_BUILD='2026.12.06-multitag-3'; // ⚠️ debe ser IDÉNTICO en index.html y descarga.html
   try{ localStorage.setItem('__jd_build', JD_BUILD); }catch(e){}
 })();
 </script>
@@ -31,8 +31,8 @@
 <meta name="theme-color" content="#007bff">
 
 <!-- CSS propio: se mantiene igual, pero ya no compite con el tag de anuncios -->
-<script defer src="jd-i18n.js?v=2026.12.05-multitag-2"></script>
-<link rel="stylesheet" href="descarga.css?v=2026.12.05-multitag-2">
+<script defer src="jd-i18n.js?v=2026.12.06-multitag-3"></script>
+<link rel="stylesheet" href="descarga.css?v=2026.12.06-multitag-3">
 
 <!-- Fuentes: carga no bloqueante para no robarle ancho de banda a los anuncios -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1089,39 +1089,6 @@ document.addEventListener('keydown',function(e){ if(e.key==='Escape') dlClosePol
       }).catch(function(){});
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',boot); else boot();
-})();
-</script>
-<script>
-/* Separación automática bajo las notificaciones flotantes (in-page push) de Monetag.
-   SOLO MIDE su posición (lectura) y reserva ese espacio arriba de tu cabecera con la
-   variable CSS --jd-push-offset. No modifica, mueve, oculta ni bloquea nada de Monetag.
-   Sin notificación visible => 0px => la página queda exactamente igual que antes. */
-(function(){
-  var R=document.documentElement,own=new WeakSet(),last=-1;
-  try{[].forEach.call(document.body.children,function(e){own.add(e);});}catch(x){return;}
-  function skip(e){var t=e.tagName;
-    if(t==='SCRIPT'||t==='STYLE'||t==='LINK'||t==='NOSCRIPT'||t==='TEXTAREA'||t==='META'||t==='HEAD'||t==='BODY')return true;
-    if(own.has(e))return true;var id=e.id||'',cl=(typeof e.className==='string')?e.className:'';
-    return /^(jd|dl-|toast|auth)/i.test(id)||/(^|\s)(jd-|dl-)/.test(cl);}
-  function measure(){
-    if(document.hidden)return;
-    var col=document.querySelector('#detail-view:not(.hidden)>div')||document.querySelector('.dl-body')||document.getElementById('home-view');
-    var cr=col?col.getBoundingClientRect():{left:0,right:innerWidth},bottom=0,kids=[],i,j,k;
-    [].push.apply(kids,document.body.children);
-    for(i=0;i<R.children.length;i++){if(R.children[i]!==document.body&&R.children[i]!==document.head)kids.push(R.children[i]);}
-    for(i=0;i<kids.length;i++){var e=kids[i];if(skip(e))continue;var list=[e];
-      try{var q=e.querySelectorAll('*');for(j=0;j<q.length&&j<60;j++)list.push(q[j]);
-          if(e.shadowRoot){q=e.shadowRoot.querySelectorAll('*');for(j=0;j<q.length&&j<60;j++)list.push(q[j]);}}catch(x){}
-      for(k=0;k<list.length;k++){var el=list[k],cs=getComputedStyle(el),p=cs.position;
-        if((p!=='fixed'&&p!=='absolute')||cs.display==='none'||cs.visibility==='hidden'||parseFloat(cs.opacity)<.05)continue;
-        var r=el.getBoundingClientRect();
-        if(r.height<30||r.height>320||r.width<180||r.top>220||r.bottom<=0)continue;
-        if(r.right<cr.left+20||r.left>cr.right-20)continue;
-        if(r.bottom>bottom)bottom=r.bottom;}}
-    var off=bottom>0?Math.min(Math.ceil(bottom)+8,360):0;
-    if(Math.abs(off-last)>=4||(off===0&&last!==0)){last=off;R.style.setProperty('--jd-push-offset',off+'px');}
-  }
-  setInterval(measure,600);window.addEventListener('resize',measure);setTimeout(measure,400);
 })();
 </script>
 </body>
