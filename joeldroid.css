@@ -2227,11 +2227,24 @@ nav{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 #jd-seo-links ul{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
 #jd-seo-links a{display:inline-block;font-size:10px;font-weight:700;padding:5px 10px;border-radius:99px;border:1px solid var(--border-color);color:inherit;text-decoration:none;opacity:.85}
 
+/* ══ v2026.12.05b — solo las FECHAS en gris azulado (etiquetas y chips de mod vuelven a su azul original) ══ */
+#det-lastupd{color:#8793a6!important}
+.light-mode #det-lastupd{color:#64748b!important}
 
-/* ══ v2026.12.05b — paleta neutra (gris azulado): fecha, etiqueta de mod e info del juego, sin azul ══ */
-.jd-mod-label{color:#9aa5b8!important;text-shadow:none!important}
-.light-mode .jd-mod-label{color:#475569!important}
-#det-lastupd{color:#9aa5b8!important}
-.light-mode #det-lastupd{color:#475569!important}
-.mod-tag{background:linear-gradient(135deg,rgba(148,163,184,.14),rgba(100,116,139,.07))!important;border-color:rgba(148,163,184,.30)!important;color:#d5dbe6!important}
-.light-mode .mod-tag{background:linear-gradient(135deg,rgba(100,116,139,.10),rgba(148,163,184,.05))!important;border-color:rgba(100,116,139,.30)!important;color:#334155!important}
+
+/* ══ v2026.12.05c — separación bajo el in-page push (0px cuando no hay notificación) ══ */
+#detail-view::before,body>nav.sticky::before{content:"";display:block;height:var(--jd-push-offset,0px);transition:height .25s ease}
+
+/* ══ v2026.12.05c — TABLET y PC. Solo pantallas >=768px de ancho Y >=600px de alto:
+   celulares (incluso girados) NO reciben nada de este bloque, quedan exactamente igual. ══ */
+@media (min-width:768px) and (min-height:600px){
+  :root{--jd-z:1.08}
+  #home-view,#detail-view>div,nav .max-w-md{zoom:var(--jd-z)}
+  .jd-tabbar{left:50%;right:auto;width:min(680px,calc(100% - 24px));transform:translateX(-50%);bottom:10px;border-radius:18px;border:1px solid var(--border-color);height:58px;padding-bottom:4px}
+  .jd-tab{font-size:9px}
+  .jd-tab .jd-tab-ico,.jd-tab svg{width:20px;height:20px}
+}
+@media (min-width:1100px) and (min-height:600px){
+  :root{--jd-z:1.18}
+  .jd-tabbar{width:min(760px,calc(100% - 24px))}
+}
