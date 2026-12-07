@@ -2125,7 +2125,10 @@ function _buildGamesPayload(list){
       playVersion:          g.playVersion || ''
     });
     /* FIX CAPTURAS: antes games.json NO incluía screenshots, por eso el index no las mostraba */
-    _o.screenshots = (Array.isArray(g.screenshots)?g.screenshots:[]).filter(function(u){return typeof u==='string'&&u.trim();}).slice(0,4);
+    /* games.json debe ser LIGERO (lo descarga cada visitante nuevo): las capturas en
+       base64 van aparte en screens.json y el index las pide solo al abrir la ficha. */
+    _o.screenshots = (Array.isArray(g.screenshots)?g.screenshots:[]).filter(function(u){return typeof u==='string'&&/^https?:\/\//i.test(u.trim());}).slice(0,4);
+    delete _o.capturas;
     delete _o.createdAt; delete _o.updatedAt; delete _o.imagen; delete _o.icon;
     return _o;
   });
@@ -2136,6 +2139,16 @@ function _buildGamesPayload(list){
     _rev:     games.reduce(function(m,g){return Math.max(m,g.timestamp||0);},0),
     games:    games
   });
+}
+
+/* Capturas de cada juego (id → [capturas]) en un archivo aparte del Gist */
+function _buildScreensPayload(list){
+  var out={};
+  (list || siteState.gamesList || []).forEach(function(g){
+    var s=(Array.isArray(g.screenshots)?g.screenshots:(Array.isArray(g.capturas)?g.capturas:[])).filter(function(u){return typeof u==='string'&&u.trim();}).slice(0,4);
+    if(s.length) out[String(g.id)]=s;
+  });
+  return JSON.stringify(out);
 }
 
 /* Versión silenciosa (auto-sync al guardar/eliminar) */
@@ -2169,7 +2182,7 @@ function _syncGamesToGistWithCallback(cb,list){
       'Content-Type':  'application/json'
     },
     body: JSON.stringify({
-      files: { 'games.json': { content: _buildGamesPayload(list) } }
+      files: { 'games.json': { content: _buildGamesPayload(list) }, 'screens.json': { content: _buildScreensPayload(list) } }
     })
   })
   .then(function(r){
