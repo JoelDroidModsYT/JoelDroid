@@ -593,7 +593,7 @@ var SYNC_CONFIG = { pollMs:3000,
   }
   var CACHE_BUDGET = 1200000;   /* ~1.2 MB máx. → siempre queda espacio para los anuncios */
   function saveCache(games, rev){
-    var obj={ v:3, rev:rev||state.rev||0, ts:Date.now(), games:games.map(light) };
+    var obj={ v:3, rev:rev||state.rev||0, grev:state.gistRev||'', ts:Date.now(), games:games.map(light) };
     state.rev=obj.rev; state.savedAt=obj.ts;
     try{
       var str=JSON.stringify(obj);
@@ -697,7 +697,7 @@ var SYNC_CONFIG = { pollMs:3000,
   function apply(list, src, rev){
     try{
       if(!list||!list.length) return;                       /* nunca vaciar la home por una respuesta vacía */
-      if(src==='gist'&&(state.serverDone||state.applied)) return;   /* Gist solo en frío */
+      if(src==='gist'&&state.serverDone) return;   /* el Gist nunca pisa datos más nuevos de Firestore */
       if(src==='cache'&&state.applied) return;
       list=list.filter(function(g){ return !isPlaceholder(g); });
       if(!list.length) return;
@@ -716,7 +716,7 @@ var SYNC_CONFIG = { pollMs:3000,
       var fp=fingerprint(sorted);
       window.__JD_STATIC_GAMES=sorted;
       if(typeof siteState!=='undefined') siteState.gamesList=sorted;
-      if(src==='server') saveCache(sorted, rev);
+      if(src!=='cache') saveCache(sorted, rev);
       if(fp===state.lastFp&&hasCards()){ window._jdDeepLinkOnce(); return; }   /* idéntico → cero repintado */
       state.lastFp=fp;
       if(window._jdBusy()){ state.pending=true; return; }
@@ -751,84 +751,191 @@ var SYNC_CONFIG = { pollMs:3000,
       });
     })();
   }
-  /* sincroniza: force=true ignora la comprobación de "rev" */
+  /* ══ CARGA DEL CATÁLOGO v3 (2026-12-07) ═════════════════════════════════
+     PROBLEMA ENCONTRADO: cada visitante nuevo descargaba la lista completa
+     desde Firestore (≈50 lecturas) + estadísticas (cientos de lecturas).
+     Con 7.000–10.000 visitas al día se agota la cuota diaria de Firestore
+     en pocas horas; desde ese momento Firestore responde 429 y los visitantes
+     SIN caché se quedaban para siempre en el esqueleto (el Gist de respaldo
+     se cortaba a los 4,5 s porque pesaba demasiado con las capturas base64).
+     Los visitantes con caché (tú, por ejemplo) sí veían todo → por eso no
+     se notaba desde tu celular.
+
+     AHORA:
+       1) Caché local → se pinta al instante (aunque sea vieja; luego se refresca).
+       2) Fuente principal: games.json del Gist (CDN de GitHub, gratis, sin cuota).
+       3) Solo si el Gist falla → Firestore (lista completa) como respaldo.
+       4) Si todo falla → mensaje con botón "Reintentar" + reintento automático.
+          NUNCA más un esqueleto infinito.
+       5) Cambios del panel en vivo: el SDK escucha siteConfig/catalog y baja
+          la revisión exacta del Gist (gistRev) → 0 lecturas extra de Firestore.
+     ═══════════════════════════════════════════════════════════════════════ */
+  var GIST_BASE = 'https://gist.githubusercontent.com/JoelDroidModsYT/5981d391897fe461dc5ac9ba7303b8f2/raw/';
+  var MAX_RETRIES = 6;
+  state.gistRev = '';
+  state.retries = 0;
+
+  function fetchJSON(url, ms){
+    var ctl=(typeof AbortController!=='undefined')?new AbortController():null;
+    var to=setTimeout(function(){ try{ ctl&&ctl.abort(); }catch(e){} }, ms||15000);
+    return fetch(url,{cache:'no-store',signal:ctl?ctl.signal:undefined})
+      .then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
+      .then(function(d){ clearTimeout(to); return d; }, function(e){ clearTimeout(to); throw e; });
+  }
+  /* rev = revisión exacta del Gist (sha). Sin rev → última versión con anti-caché por minuto */
+  function loadGist(rev){
+    var url = rev ? (GIST_BASE+encodeURIComponent(rev)+'/games.json')
+                  : (GIST_URL+'?v='+Math.floor(Date.now()/60000));
+    return fetchJSON(url, 15000).then(function(d){
+      var g=Array.isArray(d)?d:((d&&d.games)||[]);
+      if(!g.length) throw new Error('gist vacío');
+      return g.map(function(x){ return norm(x); });
+    });
+  }
+
+  /* Mensaje visible si de verdad no hay forma de cargar (nunca esqueleto infinito) */
+  function showLoadError(){
+    try{
+      if(hasCards()) return;
+      var list=document.getElementById('game-list'); if(!list) return;
+      if(list.querySelector('.jd-load-error')) return;
+      var box=document.createElement('div');
+      box.className='jd-load-error';
+      box.setAttribute('style','grid-column:1/-1;text-align:center;padding:28px 16px;border:1px solid var(--border-color,rgba(59,130,246,.3));border-radius:18px;background:rgba(59,130,246,.06);');
+      box.innerHTML='<p style="font-weight:800;font-size:14px;margin:0 0 6px;">No se pudo cargar la lista de juegos</p>'+
+        '<p style="font-size:12px;opacity:.7;margin:0 0 14px;">Revisa tu conexión. Reintentando automáticamente…</p>'+
+        '<button type="button" style="padding:10px 22px;border-radius:12px;border:0;background:#2563eb;color:#fff;font-weight:800;font-size:12px;cursor:pointer;">Reintentar ahora</button>';
+      box.querySelector('button').onclick=function(){ state.retries=0; bootLoad(true); };
+      list.innerHTML=''; list.appendChild(box);
+    }catch(e){}
+  }
+  function clearLoadError(){
+    try{ var e=document.querySelector('#game-list .jd-load-error'); if(e) e.parentNode.removeChild(e); }catch(_){}
+  }
+  var _origRepaint = repaint;
+  repaint = function(){ clearLoadError(); _origRepaint(); };
+
+  /* Carga principal: Gist → Firestore → reintento */
+  var booting=null;
+  function bootLoad(manual){
+    if(booting) return booting;
+    booting = loadGist('').then(function(list){
+      apply(list,'gist',0);
+    }).catch(function(){
+      /* Gist no respondió → respaldo Firestore (solo en este caso) */
+      return fetchList().then(function(list){
+        if(!list||!list.length) throw new Error('vacío');
+        apply(list,'server',0);
+      });
+    }).catch(function(){
+      if(state.applied) return;                 /* hay caché en pantalla: suficiente */
+      showLoadError();
+      if(state.retries<MAX_RETRIES){
+        var wait=Math.min(30000, 4000*Math.pow(1.6,state.retries++));
+        setTimeout(function(){ booting=null; bootLoad(false); }, wait);
+      }
+    }).then(function(){ booting=null; });
+    return booting;
+  }
+
+  /* sync(true) — usado por el panel/listeners antiguos: Gist primero, Firestore de respaldo */
   function sync(force){
     if(state.syncing) return state.syncing;
     state.lastSyncAt=Date.now();
-    state.syncing=fetchRev().catch(function(){ return -1; }).then(function(rev){
-      var cacheFresh=state.savedAt&&(Date.now()-state.savedAt)<MAX_AGE_MS;
-      if(!force&&state.applied&&state.serverDone&&rev>0&&rev===state.rev) return;       /* sin cambios */
-      if(!force&&rev>0&&rev===state.rev&&cacheFresh&&!state.serverDone){ state.serverDone=true; return; }
-      return fetchList().then(function(list){ apply(list,'server',rev>0?rev:0); });
-    }).catch(function(){ /* sin red: se queda la caché */ }).then(function(){ state.syncing=null; });
+    state.syncing = loadGist(state.gistRev||'').then(function(list){ apply(list,'gist-live',0); })
+      .catch(function(){ return fetchList().then(function(list){ apply(list,'server',0); }); })
+      .catch(function(){})
+      .then(function(){ state.syncing=null; });
     return state.syncing;
   }
   window.__jdSync=sync;
   window.__jdKnownRev=function(){ return state.rev; };
 
-  /* Gist solo en primera visita (sin caché) */
-  function gistColdStart(){
-    var timer=setTimeout(function(){},0);
-    var ctl=(typeof AbortController!=='undefined')?new AbortController():null;
-    var to=setTimeout(function(){ try{ctl&&ctl.abort();}catch(e){} },4500);
-    fetch(GIST_URL+'?v='+Math.floor(Date.now()/60000),{cache:'no-store',signal:ctl?ctl.signal:undefined})
-      .then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
-      .then(function(d){
-        clearTimeout(to);
-        var g=Array.isArray(d)?d:(d.games||[]);
-        if(g.length) apply(g.map(function(x){ return norm(x); }),'gist',0);
-      }).catch(function(){ clearTimeout(to); });
-  }
+  /* Llamado por el listener del SDK cuando cambia siteConfig/catalog */
+  var liveTimer=null;
+  window.__jdOnCatalog=function(data){
+    try{
+      data=data||{};
+      var rev=_num(data.rev), grev=String(data.gistRev||'');
+      if(!rev) return;
+      if(!state.rev){ state.rev=rev; if(grev) state.gistRev=grev; return; }   /* primera lectura: solo anotar */
+      if(rev===state.rev && (!grev||grev===state.gistRev)) return;
+      state.rev=rev;
+      clearTimeout(liveTimer);
+      if(grev && grev!==state.gistRev){
+        /* el panel ya subió la nueva versión al Gist → se baja ESA versión exacta */
+        state.gistRev=grev;
+        var adm=false; try{ adm=_isAdmin(); }catch(_e){}
+        liveTimer=setTimeout(function(){
+          loadGist(grev).then(function(list){ apply(list,'gist-live',rev); })
+            .catch(function(){ fetchList().then(function(list){ apply(list,'server',rev); }).catch(function(){}); });
+        }, adm?300:(1500+Math.floor(Math.random()*4000)));
+      }else{
+        /* aún no hay gistRev nuevo: se espera; si no llega, Firestore como respaldo */
+        liveTimer=setTimeout(function(){
+          fetchList().then(function(list){ apply(list,'server',rev); }).catch(function(){});
+        }, 25000+Math.floor(Math.random()*10000));
+      }
+    }catch(e){}
+  };
 
-  /* Hidrata UNA ficha: trae capturas (base64) solo cuando se abre el detalle */
-  var hydrating={};
+  /* Hidrata UNA ficha: capturas desde Firestore (1 lectura); si falla, desde screens.json del Gist */
+  var hydrating={}, screensP=null;
+  function gistScreens(){
+    if(!screensP) screensP=fetchJSON(GIST_BASE+'screens.json?v='+Math.floor(Date.now()/600000),15000).catch(function(){ screensP=null; return {}; });
+    return screensP;
+  }
   window.jdHydrateGame=function(id, cb){
     id=String(id);
-    var g=(typeof siteState!=='undefined'&&siteState.gamesList||[]).find(function(x){ return String(x.id)===id; });
-    if(g&&g.screenshots&&g.__hydrated){ cb&&cb(g); return; }
+    var findCur=function(){ return (typeof siteState!=='undefined'&&siteState.gamesList||[]).find(function(x){ return String(x.id)===id; }); };
+    var g=findCur();
+    if(g&&g.screenshots&&g.screenshots.length&&g.__hydrated){ cb&&cb(g); return; }
     if(hydrating[id]){ hydrating[id].push(cb); return; }
     hydrating[id]=[cb];
-    fetch(FS_BASE+'/mods/'+encodeURIComponent(id)+'?key='+API_KEY,{cache:'no-store'})
-      .then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
+    var done=function(scr, full){
+      var cur=findCur();
+      if(cur&&scr&&scr.length){ cur.screenshots=scr; cur.__hydrated=true; }
+      (hydrating[id]||[]).forEach(function(f){ try{ f&&f(cur||full||null); }catch(e){} });
+      delete hydrating[id];
+    };
+    fetchJSON(FS_BASE+'/mods/'+encodeURIComponent(id)+'?key='+API_KEY,12000)
       .then(function(d){
-        var full=norm(_doc(d));
-        var scr=_arr(_doc(d).screenshots||_doc(d).capturas);
-        var cur=(typeof siteState!=='undefined'&&siteState.gamesList||[]).find(function(x){ return String(x.id)===id; });
-        if(cur){ cur.screenshots=scr; cur.__hydrated=true; }
-        (hydrating[id]||[]).forEach(function(f){ try{ f&&f(cur||full); }catch(e){} });
-      }).catch(function(){ (hydrating[id]||[]).forEach(function(f){ try{ f&&f(null); }catch(e){} }); })
-      .then(function(){ delete hydrating[id]; });
+        var raw=_doc(d);
+        done(_arr(raw.screenshots||raw.capturas), norm(raw));
+      }).catch(function(){
+        gistScreens().then(function(m){ done(_arr(m&&m[id]), null); });
+      });
   };
 
   /* ── ARRANQUE ───────────────────────────────────────────────────── */
   var cached=readCache();
+  var needNet=true;
   if(cached){
-    state.rev=cached.rev||0; state.savedAt=cached.ts||0;
+    state.rev=cached.rev||0; state.savedAt=cached.ts||0; state.gistRev=cached.grev||'';
     var cg=sortGames(cached.games.map(function(g){ return norm(g); }).filter(function(g){ return !isPlaceholder(g); }));
-    var fresh=state.savedAt&&(Date.now()-state.savedAt)<MAX_AGE_MS;
-    if(fresh){
-      /* visita recurrente: pinta al instante (0 ms) */
+    if(cg.length){
+      /* Siempre se pinta la caché al instante (aunque sea vieja); luego se refresca */
       window.__JD_STATIC_GAMES=cg;
       state.applied=true;
       state.lastFp=fingerprint(cg);
       var go=function(){ try{ instantPaint(cg); }catch(e){} };
       if(document.getElementById('game-list')) go(); else document.addEventListener('DOMContentLoaded',go);
-    }else{
-      /* visita después de días/semanas: la caché es vieja → se espera la lista nueva
-         (máx. 2.5 s). Solo si la red no responde se muestra la caché como respaldo. */
-      setTimeout(function(){ if(!state.applied) apply(cg,'cache',0); },2500);
+      needNet = !(state.savedAt&&(Date.now()-state.savedAt)<MAX_AGE_MS);
     }
-  }else{
-    gistColdStart();
   }
-  sync(false);                                   /* red: 1 petición diminuta (o la lista si hubo cambios) */
-  window.addEventListener('load',function(){ setTimeout(function(){ if(window.__jdAfterAds) window.__jdAfterAds(function(){ if(window.__jdLoadStats) window.__jdLoadStats(); }); },800); });
+  if(needNet) bootLoad(false);
+  /* Estadísticas "Populares": 1 sola lectura pública, después de los anuncios */
+  window.addEventListener('load',function(){ setTimeout(function(){ if(window.__jdAfterAds) window.__jdAfterAds(function(){ if(window.__jdLoadStats) window.__jdLoadStats(); }); },2500); });
 
-  /* Re-chequeo barato al volver a la pestaña / recuperar red / cada 90 s visible */
-  function recheck(){ if(document.hidden) return; if(Date.now()-state.lastSyncAt<20000) return; sync(false); }
+  /* Al volver a la pestaña / recuperar red: si no hay juegos en pantalla, reintenta */
+  function recheck(){
+    if(document.hidden) return;
+    if(!hasCards()){ state.retries=0; bootLoad(false); return; }
+    if(Date.now()-state.lastSyncAt<600000) return;
+    if(state.savedAt&&(Date.now()-state.savedAt)>MAX_AGE_MS){ state.lastSyncAt=Date.now(); bootLoad(false); }
+  }
   document.addEventListener('visibilitychange',recheck);
-  window.addEventListener('focus',recheck);
-  window.addEventListener('online',function(){ sync(false); });
+  window.addEventListener('online',function(){ state.retries=0; if(!hasCards()) bootLoad(true); });
   setInterval(recheck,300000);
 })();
 </script>
@@ -5568,11 +5675,16 @@ function _jdLoadPopularStats(force){
   function iv(f){ return f?Number(f.integerValue||f.doubleValue||0):0; }
   var base={}, total=0;
   /* histórico antiguo (público) */
-  var legacy=fetch(FS+'siteConfig/stats?key='+KEY,{cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).then(function(d){
+  var _admL=false; try{ _admL=(typeof _isAdmin==='function')&&_isAdmin(); }catch(_a){}
+  var legacy=!_admL?Promise.resolve():fetch(FS+'siteConfig/stats?key='+KEY,{cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).then(function(d){
     if(!d||!d.fields) return; total+=iv(d.fields.visits);
     Object.keys(d.fields).forEach(function(k){ if(k.indexOf('gameClicks_')===0) base[k]=(base[k]||0)+iv(d.fields[k]); });
   }).catch(function(){});
-  var live=_jdEnsureSession().then(function(u){
+  /* Antes CADA visitante leía todos los documentos de estadísticas (uno por día desde
+     que existe el sitio + uno por juego) → cientos de lecturas por visita → cuota agotada.
+     Ahora solo el admin hace esa consulta; los visitantes usan siteConfig/popular (1 lectura). */
+  var _adm=false; try{ _adm=(typeof _isAdmin==='function')&&_isAdmin(); }catch(_a){}
+  var live=(!_adm)?Promise.resolve(false):_jdEnsureSession().then(function(u){
     if(!u) throw new Error('sin sesión');
     return Promise.all([ _db.collection('ratings').where('k','==','sg').get(), _db.collection('ratings').where('k','==','sd').get() ]);
   }).then(function(rs){
@@ -5790,14 +5902,9 @@ function _fbListenMods(){
   if(_fbModsUnsub){ try{ _fbModsUnsub(); }catch(e){} _fbModsUnsub = null; }
   _fbModsUnsub = _db.collection('siteConfig').doc('catalog').onSnapshot(function(doc){
     if(doc.metadata && doc.metadata.fromCache) return;
-    var rev = doc.exists ? (Number(doc.data().rev)||0) : 0;
-    var known = (typeof window.__jdKnownRev==='function') ? window.__jdKnownRev() : 0;
-    if(!rev || rev === known || typeof window.__jdSync!=='function') return;
-    /* Muchos cambios seguidos desde el panel → UNA sola descarga por visitante,
-       repartida en el tiempo (5-12 s) para no saturar ni gastar cuota de Firestore. */
-    clearTimeout(window.__jdModsT);
-    var _isAdm = false; try{ _isAdm = _isAdmin(); }catch(_e){}
-    window.__jdModsT = setTimeout(function(){ if(rev !== window.__jdKnownRev()) window.__jdSync(true); }, _isAdm ? 400 : (5000 + Math.floor(Math.random()*7000)));
+    if(!doc.exists) return;
+    /* La descarga la hace el motor de datos (Gist exacto → 0 lecturas extra) */
+    if(typeof window.__jdOnCatalog==='function') window.__jdOnCatalog(doc.data());
   }, function(err){
     if(err && (err.code==='unavailable' || err.code==='failed-precondition')) setTimeout(_fbListenMods, 5000);
   });
@@ -7076,7 +7183,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <script>/* lista de paginas /mod/ ya publicadas (para que el boton Compartir use el enlace nuevo solo si existe) */
 setTimeout(function(){try{fetch('/mod/slugs.json',{cache:'no-cache'}).then(function(r){return r.ok?r.json():[];}).then(function(a){var m={};(a||[]).forEach(function(x){m[x]=1;});window.__JD_MODSET=m;}).catch(function(){});}catch(e){}},2500);</script>
 <!--JD-SEO-LINKS-->
-<nav id="jd-seo-links" lang="en" aria-label="Android MOD APK games"><details><summary>Browse all 37 Android MOD APK games</summary><ul><li><a href="/mod/truckers-of-europe-3/">Truckers of Europe 3</a></li><li><a href="/mod/truck-simulator-big-rigs/">Truck Simulator Big Rigs</a></li><li><a href="/mod/truck-simulator-legends-usa/">Truck Simulator Legends Usa</a></li><li><a href="/mod/car-simulator-2/">Car Simulator 2</a></li><li><a href="/mod/bus-simulator-ultimate/">Bus Simulator Ultimate</a></li><li><a href="/mod/elite-auto-brasil/">Elite Auto Brasil</a></li><li><a href="/mod/bus-masters-india/">Bus Masters India</a></li><li><a href="/mod/off-the-road-2/">Off The Road 2</a></li><li><a href="/mod/truck-simulator-ultimate/">Truck Simulator : Ultimate</a></li><li><a href="/mod/projeto-grau-2/">Projeto Grau 2</a></li><li><a href="/mod/car-parking-multiplayer/">Car Parking Multiplayer</a></li><li><a href="/mod/truck-simulator-evo-drive-usa/">Truck Simulator EVO: Drive USA</a></li><li><a href="/mod/bus-simulator-indonesia/">Bus Simulator Indonesia</a></li><li><a href="/mod/bus-simulator-coach-master/">Bus Simulator : Coach Master</a></li><li><a href="/mod/american-farming-2/">American Farming 2</a></li><li><a href="/mod/farming-simulator-26/">Farming Simulator 26</a></li><li><a href="/mod/subway-surfers/">Subway Surfers</a></li><li><a href="/mod/moto-wheelie-3d/">Moto Wheelie 3D</a></li><li><a href="/mod/car-parking-multiplayer-2/">Car Parking Multiplayer 2</a></li><li><a href="/mod/global-truck-online/">Global Truck Online</a></li><li><a href="/mod/truckers-brasil-online/">Truckers Brasil Online</a></li><li><a href="/mod/truck-simulator-pro-usa/">Truck Simulator PRO USA</a></li><li><a href="/mod/rally-fury/">Rally Fury</a></li><li><a href="/mod/bus-simulator-world/">Bus Simulator World</a></li><li><a href="/mod/fr-legends/">FR Legends</a></li><li><a href="/mod/carx-drift-racing-3/">CarX Drift Racing 3</a></li><li><a href="/mod/bus-simulator-2023/">Bus Simulator 2023</a></li><li><a href="/mod/hill-climb-racing/">Hill Climb Racing</a></li><li><a href="/mod/universal-truck-simulator/">Universal Truck Simulator</a></li><li><a href="/mod/grand-truck-simulator-2/">Grand Truck Simulator 2</a></li><li><a href="/mod/truck-simulator-indonesia/">Truck Simulator Indonesia</a></li><li><a href="/mod/world-bus-driving-simulator/">World Bus Driving Simulator</a></li><li><a href="/mod/world-truck-driving-simulator/">World Truck Driving Simulator</a></li><li><a href="/mod/bus-simulator-india/">Bus Simulator India</a></li><li><a href="/mod/drivers-jobs-online-simulator/">DRIVERS JOBS ONLINE SIMULATOR</a></li><li><a href="/mod/off-the-road/">Off The Road</a></li><li><a href="/mod/hungry-shark-world/">Hungry Shark World</a></li></ul></details></nav>
+<nav id="jd-seo-links" lang="en" aria-label="Android MOD APK games"><details><summary>Browse all 37 Android MOD APK games</summary><ul><li><a href="/mod/truck-simulator-pro-usa/">Truck Simulator PRO USA</a></li><li><a href="/mod/car-simulator-2/">Car Simulator 2</a></li><li><a href="/mod/projeto-grau-2/">Projeto Grau 2</a></li><li><a href="/mod/car-parking-multiplayer/">Car Parking Multiplayer</a></li><li><a href="/mod/truckers-of-europe-3/">Truckers of Europe 3</a></li><li><a href="/mod/truck-simulator-big-rigs/">Truck Simulator Big Rigs</a></li><li><a href="/mod/truck-simulator-legends-usa/">Truck Simulator Legends Usa</a></li><li><a href="/mod/bus-simulator-ultimate/">Bus Simulator Ultimate</a></li><li><a href="/mod/elite-auto-brasil/">Elite Auto Brasil</a></li><li><a href="/mod/bus-masters-india/">Bus Masters India</a></li><li><a href="/mod/off-the-road-2/">Off The Road 2</a></li><li><a href="/mod/truck-simulator-ultimate/">Truck Simulator : Ultimate</a></li><li><a href="/mod/truck-simulator-evo-drive-usa/">Truck Simulator EVO: Drive USA</a></li><li><a href="/mod/bus-simulator-indonesia/">Bus Simulator Indonesia</a></li><li><a href="/mod/bus-simulator-coach-master/">Bus Simulator : Coach Master</a></li><li><a href="/mod/american-farming-2/">American Farming 2</a></li><li><a href="/mod/farming-simulator-26/">Farming Simulator 26</a></li><li><a href="/mod/subway-surfers/">Subway Surfers</a></li><li><a href="/mod/moto-wheelie-3d/">Moto Wheelie 3D</a></li><li><a href="/mod/car-parking-multiplayer-2/">Car Parking Multiplayer 2</a></li><li><a href="/mod/global-truck-online/">Global Truck Online</a></li><li><a href="/mod/truckers-brasil-online/">Truckers Brasil Online</a></li><li><a href="/mod/rally-fury/">Rally Fury</a></li><li><a href="/mod/bus-simulator-world/">Bus Simulator World</a></li><li><a href="/mod/fr-legends/">FR Legends</a></li><li><a href="/mod/carx-drift-racing-3/">CarX Drift Racing 3</a></li><li><a href="/mod/bus-simulator-2023/">Bus Simulator 2023</a></li><li><a href="/mod/hill-climb-racing/">Hill Climb Racing</a></li><li><a href="/mod/universal-truck-simulator/">Universal Truck Simulator</a></li><li><a href="/mod/grand-truck-simulator-2/">Grand Truck Simulator 2</a></li><li><a href="/mod/truck-simulator-indonesia/">Truck Simulator Indonesia</a></li><li><a href="/mod/world-bus-driving-simulator/">World Bus Driving Simulator</a></li><li><a href="/mod/world-truck-driving-simulator/">World Truck Driving Simulator</a></li><li><a href="/mod/bus-simulator-india/">Bus Simulator India</a></li><li><a href="/mod/drivers-jobs-online-simulator/">DRIVERS JOBS ONLINE SIMULATOR</a></li><li><a href="/mod/off-the-road/">Off The Road</a></li><li><a href="/mod/hungry-shark-world/">Hungry Shark World</a></li></ul></details></nav>
 <!--/JD-SEO-LINKS-->
 <script type="application/ld+json" id="jd-seo-ld">{"@context": "https://schema.org", "@graph": [{"@type": "WebPage", "@id": "https://joeldroidmods.com/mod/truckers-of-europe-3/", "url": "https://joeldroidmods.com/mod/truckers-of-europe-3/", "name": "Truckers of Europe 3 MOD APK v0.9.86 (Unlimited Money & Coins)", "description": "Download Truckers of Europe 3 MOD APK v0.9.86 for Android with Unlimited Money & Coins. File size 762 MB. Free and updated.", "inLanguage": "en", "primaryImageOfPage": {"@type": "ImageObject", "url": "https://i.postimg.cc/wM1d4f2R/20261114-064046-Wanda.jpg"}, "dateModified": "2026-12-06"}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://joeldroidmods.com/"}, {"@type": "ListItem", "position": 2, "name": "Truckers of Europe 3 MOD APK", "item": "https://joeldroidmods.com/mod/truckers-of-europe-3/"}]}]}</script></body>
 
