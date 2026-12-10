@@ -2232,13 +2232,6 @@ nav{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 .light-mode #det-lastupd{color:#64748b!important}
 
 
-/* ══ v2026.12.06 — espacio FIJO bajo el in-page push de Monetag (permanente, 2 avisos).
-   SOLO en la ficha del juego y SOLO en celulares: el menú inicial, tablet y PC no llevan espacio.
-   Para ajustarlo: cambia 145px (o define --jd-push-space). Quedan ~7px entre el aviso y la cabecera. ══ */
-@media not all and (min-width:768px) and (min-height:600px){
-  #detail-view::before{content:"";display:block;height:var(--jd-push-space,145px)}
-}
-
 /* ══ v2026.12.05c — TABLET y PC. Solo pantallas >=768px de ancho Y >=600px de alto:
    celulares (incluso girados) NO reciben nada de este bloque, quedan exactamente igual. ══ */
 @media (min-width:768px) and (min-height:600px){
