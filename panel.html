@@ -2387,6 +2387,19 @@ function _diasAnteriores(n){
    PUBLICACIÓN INSTANTÁNEA + GIST CORRECTO + ESTADÍSTICAS + BOT PLAY STORE
    ════════════════════════════════════════════════════════════════ */
 
+/* Avisa al robot de traducción de GitHub (opcional). Escribe aquí "usuario/repositorio" de tu sitio;
+   el token de GitHub del panel debe tener permiso sobre ese repositorio. Si queda vacío no hace nada
+   (el robot igual revisa solo cada 20 minutos). */
+var JD_TRANSLATOR_REPO = '';
+function _jdPingTranslator(){
+  try{
+    var cfg=_ghCfg||_loadGHConfig(); if(!JD_TRANSLATOR_REPO||!cfg||!cfg.token) return;
+    fetch('https://api.github.com/repos/'+JD_TRANSLATOR_REPO+'/dispatches',{method:'POST',
+      headers:{'Authorization':'token '+cfg.token,'Accept':'application/vnd.github+json','Content-Type':'application/json'},
+      body:JSON.stringify({event_type:'games-updated'})}).catch(function(){});
+  }catch(e){}
+}
+
 /* 1) "Revisión del catálogo": documento diminuto que TODOS los visitantes vigilan.
       Cada guardado/eliminación lo cambia → el sitio sincroniza al instante. */
 function _jdBumpCatalog(count,extra){
@@ -2412,7 +2425,7 @@ function _jdPublishAll(changed, deletedId){
     if(!cfg||!cfg.token){ _showGHStatus('⚠️ Publicado en Firebase, pero SIN token de GitHub en este navegador: games.json quedó viejo. Conecta el token en Ajustes.','#f59e0b'); showToast('⚠️ Falta el token de GitHub: games.json NO se actualizó'); return; }
     var attempt=function(n){
       _syncGamesToGistWithCallback(function(ok,msg,gistRev){
-        if(ok){ _showGHStatus('✅ Publicado en Firebase y en el Gist (carga instantánea) · '+list.length+' juegos','#10b981'); _jdBumpCatalog(list.length,{gistRev:gistRev||'',gistAt:Date.now()}); }
+        if(ok){ _showGHStatus('✅ Publicado en Firebase y en el Gist (carga instantánea) · '+list.length+' juegos','#10b981'); _jdBumpCatalog(list.length,{gistRev:gistRev||'',gistAt:Date.now()}); _jdPingTranslator(); }
         else if(n<2) setTimeout(function(){ attempt(n+1); },1500);
         else _showGHStatus('⚠️ Publicado en Firebase, pero el Gist falló: '+msg,'#f59e0b');
       },list);

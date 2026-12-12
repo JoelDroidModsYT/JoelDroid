@@ -13,6 +13,36 @@
 <!-- Notificaciones push -->
 <script src="https://5gvci.com/act/files/tag.min.js?z=10922349" data-cfasync="false" async></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes"/>
+<script>
+window.__JD_SKIP='#dl-page-name,#dl-download-final-texto,.dl-reco-name,#dl-copyright';
+(function _jdPreLang(){
+  /* Idioma decidido UNA vez, antes de pintar nada. Si no es español, se precarga su diccionario
+     (/i18n/…) y la página se muestra ya traducida (máx. 1,5 s de espera) → sin saltos de idioma. */
+  try{
+    var SUP=['es','en','pt','de','ru','zh-CN','ja','tr','hi','fr','id','vi','th'], ALIAS={'in':'id'};
+    var l=localStorage.getItem('selectedLang');
+    if(!l||SUP.indexOf(l)<0){
+      l='es';
+      var ls=(navigator.languages&&navigator.languages.length)?Array.prototype.slice.call(navigator.languages):[navigator.language||'es'];
+      outer: for(var i=0;i<ls.length;i++){
+        var base=String(ls[i]||'').toLowerCase().split('-')[0];
+        if(base==='zh'){ l='zh-CN'; break; }
+        base=ALIAS[base]||base;
+        for(var j=0;j<SUP.length;j++){ if(SUP[j].toLowerCase().split('-')[0]===base){ l=SUP[j]; break outer; } }
+      }
+    }
+    document.documentElement.lang=l; window.__JD_PRELANG=l;
+    if(l!=='es'){
+      var h=document.documentElement; h.classList.add('jd-i18n-wait');
+      var st=document.createElement('style'); st.textContent='html.jd-i18n-wait body{opacity:0!important}'; document.head.appendChild(st);
+      window.__jdI18nOff=function(){ try{ h.classList.remove('jd-i18n-wait'); }catch(e){} };
+      setTimeout(window.__jdI18nOff,1500);
+      var gp=function(u){ return fetch(u).then(function(r){ return r.ok?r.json():{}; }).catch(function(){ return {}; }); };
+      window.__JD_DICT_P={lang:l,p:Promise.all([gp('/i18n/ui/'+l+'.json'),gp('/i18n/games/'+l+'.json')])};
+    }
+  }catch(e){}
+})();
+</script>
 
 <!-- ══ JD FORCE-UPDATE (LIMPIO) — ver nota completa en index.html.
      Mismo JD_BUILD que index.html, sin limpiar sessionStorage y sin
@@ -36,7 +66,7 @@
 <meta name="theme-color" content="#007bff">
 
 <!-- CSS propio: se mantiene igual, pero ya no compite con el tag de anuncios -->
-<script defer src="jd-i18n.js?v=2026.12.10-tags-1"></script>
+<script src="/jd-i18n.js?v=2026.12.12-i18n-3"></script>
 <link rel="stylesheet" href="descarga.css?v=2026.12.10-tags-1">
 
 <!-- Fuentes: carga no bloqueante para no robarle ancho de banda a los anuncios -->
