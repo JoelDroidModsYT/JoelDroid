@@ -169,6 +169,28 @@ window._jdImgErr=function(img){
 <!-- Ajuste temprano del canonical renderizado: si la URL trae ?mod=ID, el canonical visible para Google queda en esa ficha.
      Nota: para indexación perfecta, el servidor también debe entregar este canonical ya en el HTML inicial. -->
 <script>
+/* ══ ENLACE COMPARTIDO — si la URL apunta a un juego, NO se muestra el menú inicial
+   mientras carga: se ve "Cargando juego…" hasta que se abre su ficha. ══ */
+(function(){
+  try{
+    var s=location.search||'', pth=location.pathname||'';
+    var isDeep=/[?&#](mod|slug|id|gameId|game)=[^&]/i.test(s+location.hash) ||
+               /^\/(mod|mods|game|juego|app|apps)\/[^\/]+/i.test(pth);
+    if(/[?&]reset=1/.test(s)) isDeep=false;
+    if(!isDeep) return;
+    var h=document.documentElement; h.classList.add('jd-dl-wait');
+    var st=document.createElement('style');
+    st.textContent='html.jd-dl-wait #home-view{visibility:hidden}'+
+      'html.jd-dl-wait body::after{content:"\u2026";position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);'+
+      'font:800 22px/1 Inter,system-ui,sans-serif;color:#3b82f6;padding:14px 26px;border-radius:14px;'+
+      'background:rgba(59,130,246,.10);border:1px solid rgba(59,130,246,.35);z-index:40;pointer-events:none}';
+    document.head.appendChild(st);
+    window.__jdDlWaitOff=function(){ try{ h.classList.remove('jd-dl-wait'); }catch(e){} };
+    setTimeout(window.__jdDlWaitOff, 15000);
+  }catch(e){}
+})();
+</script>
+<script>
 (function _jdEarlyCanonical(){
   try{
     var base='https://joeldroidmods.com/';
@@ -268,28 +290,31 @@ if(typeof window!=='undefined')window.__TAILWIND_SUPPRESS_CDN_WARNING=true;
      ════════════════════════════════════════════════════════════════ -->
 <script>
 (function _jdPreLang(){
-  try {
-    var supported = ['es','en','pt','de','ru','zh-CN','ja','tr','hi','fr'];
-    var saved = localStorage.getItem('selectedLang');
-    if(saved && supported.indexOf(saved) >= 0){
-      document.documentElement.lang = saved;
-      window.__JD_PRELANG = saved;
-      return; // idioma ya guardado — nada más que hacer
+  /* Idioma decidido UNA vez, antes de pintar nada. Si no es español, se precarga su diccionario
+     (/i18n/…) y la página se muestra ya traducida (máx. 1,5 s de espera) → sin saltos de idioma. */
+  try{
+    var SUP=['es','en','pt','de','ru','zh-CN','ja','tr','hi','fr','id','vi','th'], ALIAS={'in':'id'};
+    var l=localStorage.getItem('selectedLang');
+    if(!l||SUP.indexOf(l)<0){
+      l='es';
+      var ls=(navigator.languages&&navigator.languages.length)?Array.prototype.slice.call(navigator.languages):[navigator.language||'es'];
+      outer: for(var i=0;i<ls.length;i++){
+        var base=String(ls[i]||'').toLowerCase().split('-')[0];
+        if(base==='zh'){ l='zh-CN'; break; }
+        base=ALIAS[base]||base;
+        for(var j=0;j<SUP.length;j++){ if(SUP[j].toLowerCase().split('-')[0]===base){ l=SUP[j]; break outer; } }
+      }
     }
-    // Primera visita: detectar idioma del navegador
-    var langs = (navigator.languages && navigator.languages.length)
-      ? Array.from(navigator.languages)
-      : [navigator.language || navigator.userLanguage || 'es'];
-    var detected = 'es';
-    for(var i = 0; i < langs.length; i++){
-      var bl = (langs[i] || '').toLowerCase();
-      if(bl.startsWith('zh')){ detected = 'zh-CN'; break; }
-      var match = supported.find(function(s){ return bl.startsWith(s.toLowerCase().split('-')[0]); });
-      if(match){ detected = match; break; }
+    document.documentElement.lang=l; window.__JD_PRELANG=l;
+    if(l!=='es'){
+      var h=document.documentElement; h.classList.add('jd-i18n-wait');
+      var st=document.createElement('style'); st.textContent='html.jd-i18n-wait body{opacity:0!important}'; document.head.appendChild(st);
+      window.__jdI18nOff=function(){ try{ h.classList.remove('jd-i18n-wait'); }catch(e){} };
+      setTimeout(window.__jdI18nOff,1500);
+      var gp=function(u){ return fetch(u).then(function(r){ return r.ok?r.json():{}; }).catch(function(){ return {}; }); };
+      window.__JD_DICT_P={lang:l,p:Promise.all([gp('/i18n/ui/'+l+'.json'),gp('/i18n/games/'+l+'.json')])};
     }
-    document.documentElement.lang = detected;
-    window.__JD_PRELANG = detected;
-  } catch(e) {}
+  }catch(e){}
 })();
 </script>
 <!-- Sin ocultar la página al arrancar (evita FOUC) -->
@@ -352,7 +377,7 @@ var SYNC_CONFIG = { pollMs:3000,
 </script>
 
 
-<script defer src="jd-i18n.js?v=2026.12.10-tags-1"></script>
+<script src="/jd-i18n.js?v=2026.12.12-i18n-3"></script>
 <link rel="stylesheet" href="joeldroid.css?v=2026.12.10-noespacio-1">
 <link rel="stylesheet" href="jd-tailwind.css?v=2026.12.10-tags-1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&amp;family=Sora:wght@600;700;800&amp;display=swap" media="print" onload="this.media='all'">
@@ -378,7 +403,7 @@ var SYNC_CONFIG = { pollMs:3000,
 <nav class="sticky top-0 z-50 py-2.5 px-6 bg-[var(--nav-bg)] border-b border-[var(--border-color)]" style="will-change:transform;-webkit-transform:translateZ(0);transform:translateZ(0);backface-visibility:hidden;">
   <div class="max-w-md mx-auto flex justify-between items-center">
     <div class="flex items-center gap-3">
-      <div id="logo-container" class="flex items-center justify-center overflow-hidden shadow-lg" style="width:40px;height:40px;border-radius:20%;box-shadow:0 0 14px rgba(37,99,235,.6);flex-shrink:0;aspect-ratio:1/1;background:#020408;">
+      <div id="logo-container" onclick="resetPage()" class="flex items-center justify-center overflow-hidden shadow-lg" style="cursor:pointer;width:40px;height:40px;border-radius:20%;box-shadow:0 0 14px rgba(37,99,235,.6);flex-shrink:0;aspect-ratio:1/1;background:#020408;">
         <img id="logo-svg" src="data:image/webp;base64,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" alt="JoelDroid" style="width:100%;height:100%;object-fit:cover;border-radius:20%;display:block;" class="notranslate">
         <img id="logo-img" src="data:image/webp;base64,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" alt="JoelDroid" style="width:100%;height:100%;object-fit:cover;border-radius:20%;display:none;" class="notranslate">
       </div>
@@ -403,6 +428,9 @@ var SYNC_CONFIG = { pollMs:3000,
           <div class="jd-lang-opt" onclick="selectLanguage('tr','https://flagcdn.com/w40/tr.png')"><img src="https://flagcdn.com/w40/tr.png" loading="lazy" decoding="async" width="20" height="15" class="flag-icon"><span>Türkçe</span></div>
           <div class="jd-lang-opt" onclick="selectLanguage('hi','https://flagcdn.com/w40/in.png')"><img src="https://flagcdn.com/w40/in.png" loading="lazy" decoding="async" width="20" height="15" class="flag-icon"><span>हिन्दी</span></div>
           <div class="jd-lang-opt" onclick="selectLanguage('fr','https://flagcdn.com/w40/fr.png')"><img src="https://flagcdn.com/w40/fr.png" loading="lazy" decoding="async" width="20" height="15" class="flag-icon"><span>Français</span></div>
+          <div class="jd-lang-opt" onclick="selectLanguage('id','https://flagcdn.com/w40/id.png')"><img src="https://flagcdn.com/w40/id.png" loading="lazy" decoding="async" width="20" height="15" class="flag-icon"><span>Bahasa Indonesia</span></div>
+          <div class="jd-lang-opt" onclick="selectLanguage('vi','https://flagcdn.com/w40/vn.png')"><img src="https://flagcdn.com/w40/vn.png" loading="lazy" decoding="async" width="20" height="15" class="flag-icon"><span>Tiếng Việt</span></div>
+          <div class="jd-lang-opt" onclick="selectLanguage('th','https://flagcdn.com/w40/th.png')"><img src="https://flagcdn.com/w40/th.png" loading="lazy" decoding="async" width="20" height="15" class="flag-icon"><span>ไทย</span></div>
         </div>
       </div>
       <button onclick="toggleTheme()" class="w-10 h-10 rounded-xl bg-gray-500/10 flex items-center justify-center text-blue-500 border border-blue-500/30">
@@ -550,7 +578,7 @@ var SYNC_CONFIG = { pollMs:3000,
     var n=String(g.name||'').trim().toLowerCase();
     if(!n) return true;
     if(/^mi primer mod/.test(n)||/^my first mod/.test(n)) return true;
-    return !g.thumb && !g.downloadButtonLink1 && !g.downloadButtonLink2;
+    return !g.thumb && !g.downloadButtonLink1 && !g.downloadButtonLink2 && !String(g.description||'').trim();
   }
   function sortGames(list){
     return (list||[]).slice().sort(function(a,b){
@@ -817,20 +845,59 @@ var SYNC_CONFIG = { pollMs:3000,
   var _origRepaint = repaint;
   repaint = function(){ clearLoadError(); _origRepaint(); };
 
-  /* Carga principal: Gist → Firestore → reintento */
+  /* ══ SINCRONIZACIÓN v4 (2026-12-12) ══════════════════════════════════
+     Problemas corregidos:
+      · Los visitantes con caché NO consultaban nada hasta 6 h → un juego nuevo
+        solo aparecía cuando cargaba Firebase (tras los anuncios) ≈ 4 s después.
+      · Si el panel no lograba subir el Gist (sin token, bloqueado, error), el
+        juego existía en Firestore pero NUNCA llegaba al index.
+     AHORA: en cada visita se lee UN documento diminuto (siteConfig/catalog, no
+     espera a Firebase ni a los anuncios, ~300 ms). Con él se sabe si el Gist
+     está al día:
+       · misma revisión que la caché      → no se descarga nada (instantáneo)
+       · Gist al día (gistAt ≈ rev)       → se baja ESA revisión exacta del Gist
+       · Gist atrasado / el panel falló   → se baja la lista completa de Firestore
+     La caché se pinta al instante y el cambio se aplica sin parpadeo.
+     ══════════════════════════════════════════════════════════════════ */
+  function fetchCatalog(){
+    return fetchJSON(FS_BASE+'/siteConfig/catalog?key='+API_KEY,7000).then(function(d){
+      var f=(d&&d.fields)||{}, o={};
+      Object.keys(f).forEach(function(k){ o[k]=_val(f[k]); });
+      return o;
+    });
+  }
+  function viaFirestore(rev){
+    return fetchList().then(function(list){
+      if(!list||!list.length) throw new Error('vacío');
+      apply(list,'server',rev||0);
+    });
+  }
+  function gistInSync(cat){
+    var rev=_num(cat&&cat.rev), gat=_num(cat&&cat.gistAt), grev=String((cat&&cat.gistRev)||'');
+    return !!(grev&&gat&&rev&&(rev-gat)<=6000);
+  }
+  function reconcile(cat){
+    var rev=_num(cat&&cat.rev), grev=String((cat&&cat.gistRev)||'');
+    if(rev&&rev===state.rev&&state.applied&&hasCards()) return Promise.resolve('same');
+    if(gistInSync(cat)){
+      state.gistRev=grev;
+      return loadGist(grev).then(function(l){ apply(l,'gist-live',rev); })
+        .catch(function(){ return viaFirestore(rev); });
+    }
+    return viaFirestore(rev);
+  }
+
   var booting=null;
   function bootLoad(manual){
     if(booting) return booting;
-    booting = loadGist('').then(function(list){
-      apply(list,'gist',0);
+    state.lastSyncAt=Date.now();
+    /* visitante SIN caché: el Gist se pide en paralelo para pintar cuanto antes */
+    if(!state.applied){ loadGist('').then(function(l){ if(!state.serverDone) apply(l,'gist',0); }).catch(function(){}); }
+    booting = fetchCatalog().then(reconcile, function(){
+      /* Firestore sin respuesta (cuota/red): el Gist es la única fuente */
+      return loadGist('').then(function(l){ apply(l,'gist',0); });
     }).catch(function(){
-      /* Gist no respondió → respaldo Firestore (solo en este caso) */
-      return fetchList().then(function(list){
-        if(!list||!list.length) throw new Error('vacío');
-        apply(list,'server',0);
-      });
-    }).catch(function(){
-      if(state.applied) return;                 /* hay caché en pantalla: suficiente */
+      if(state.applied||hasCards()) return;
       showLoadError();
       if(state.retries<MAX_RETRIES){
         var wait=Math.min(30000, 4000*Math.pow(1.6,state.retries++));
@@ -839,44 +906,25 @@ var SYNC_CONFIG = { pollMs:3000,
     }).then(function(){ booting=null; });
     return booting;
   }
-
-  /* sync(true) — usado por el panel/listeners antiguos: Gist primero, Firestore de respaldo */
-  function sync(force){
-    if(state.syncing) return state.syncing;
-    state.lastSyncAt=Date.now();
-    state.syncing = loadGist(state.gistRev||'').then(function(list){ apply(list,'gist-live',0); })
-      .catch(function(){ return fetchList().then(function(list){ apply(list,'server',0); }); })
-      .catch(function(){})
-      .then(function(){ state.syncing=null; });
-    return state.syncing;
-  }
+  function sync(force){ return bootLoad(true); }
   window.__jdSync=sync;
   window.__jdKnownRev=function(){ return state.rev; };
 
-  /* Llamado por el listener del SDK cuando cambia siteConfig/catalog */
+  /* Cambios EN VIVO (listener del SDK sobre siteConfig/catalog) */
   var liveTimer=null;
   window.__jdOnCatalog=function(data){
     try{
       data=data||{};
-      var rev=_num(data.rev), grev=String(data.gistRev||'');
-      if(!rev) return;
-      if(!state.rev){ state.rev=rev; if(grev) state.gistRev=grev; return; }   /* primera lectura: solo anotar */
-      if(rev===state.rev && (!grev||grev===state.gistRev)) return;
-      state.rev=rev;
+      var rev=_num(data.rev); if(!rev) return;
+      if(rev===state.rev&&state.applied) return;
       clearTimeout(liveTimer);
-      if(grev && grev!==state.gistRev){
-        /* el panel ya subió la nueva versión al Gist → se baja ESA versión exacta */
-        state.gistRev=grev;
+      var run=function(c){ reconcile(c).catch(function(){}); };
+      if(gistInSync(data)){
         var adm=false; try{ adm=_isAdmin(); }catch(_e){}
-        liveTimer=setTimeout(function(){
-          loadGist(grev).then(function(list){ apply(list,'gist-live',rev); })
-            .catch(function(){ fetchList().then(function(list){ apply(list,'server',rev); }).catch(function(){}); });
-        }, adm?300:(1500+Math.floor(Math.random()*4000)));
+        liveTimer=setTimeout(function(){ run(data); }, adm?200:(400+Math.floor(Math.random()*2500)));
       }else{
-        /* aún no hay gistRev nuevo: se espera; si no llega, Firestore como respaldo */
-        liveTimer=setTimeout(function(){
-          fetchList().then(function(list){ apply(list,'server',rev); }).catch(function(){});
-        }, 25000+Math.floor(Math.random()*10000));
+        /* el panel está a mitad de publicar: se espera su segundo aviso (con el Gist) */
+        liveTimer=setTimeout(function(){ fetchCatalog().then(run,function(){ run(data); }); }, 7000);
       }
     }catch(e){}
   };
@@ -922,10 +970,9 @@ var SYNC_CONFIG = { pollMs:3000,
       state.lastFp=fingerprint(cg);
       var go=function(){ try{ instantPaint(cg); }catch(e){} };
       if(document.getElementById('game-list')) go(); else document.addEventListener('DOMContentLoaded',go);
-      needNet = !(state.savedAt&&(Date.now()-state.savedAt)<MAX_AGE_MS);
     }
   }
-  if(needNet) bootLoad(false);
+  bootLoad(false);   /* siempre: 1 lectura mínima; si nada cambió no se descarga nada */
   /* Estadísticas "Populares": 1 sola lectura pública, después de los anuncios */
   window.addEventListener('load',function(){ setTimeout(function(){ if(window.__jdAfterAds) window.__jdAfterAds(function(){ if(window.__jdLoadStats) window.__jdLoadStats(); }); },2500); });
 
@@ -933,8 +980,7 @@ var SYNC_CONFIG = { pollMs:3000,
   function recheck(){
     if(document.hidden) return;
     if(!hasCards()){ state.retries=0; bootLoad(false); return; }
-    if(Date.now()-state.lastSyncAt<600000) return;
-    if(state.savedAt&&(Date.now()-state.savedAt)>MAX_AGE_MS){ state.lastSyncAt=Date.now(); bootLoad(false); }
+    if(Date.now()-state.lastSyncAt>120000) bootLoad(false);
   }
   document.addEventListener('visibilitychange',recheck);
   window.addEventListener('online',function(){ state.retries=0; if(!hasCards()) bootLoad(true); });
@@ -1958,7 +2004,7 @@ function jdClosePolicies(){
 // • Retraduce cuando el admin cambia cualquier texto
 // ════════════════════════════════════════════════════════════════
 
-var currentLang='es';
+var currentLang=window.__JD_PRELANG||'es';
 // ── Programador no-invasivo: ejecuta trabajo pesado en tiempo libre ──
 // Usa MessageChannel (microtask yield) como polyfill de rIC para Safari
 var _jdIdle = (function(){
@@ -1988,324 +2034,13 @@ var LANG_FLAGS={
 // Para agregar un idioma nuevo: copiar el bloque 'en' y traducir valores.
 // Claves = texto original en español. Valor = traducción al idioma destino.
 // ══════════════════════════════════════════════════════════════════
-var TR={
-es:{
-  'Todo':'Todo','Actualizados':'Actualizados','Popular':'Popular',
-  'Buscar aplicaciones...':'Buscar aplicaciones...',
-  'Tutorial Oficial':'Tutorial Oficial','Tutorial de Instalación':'Tutorial de Instalación',
-  'Ver Tutorial':'Ver Tutorial','Guía Paso a Paso':'Guía Paso a Paso',
-  'Sigue el video para instalar correctamente el mod':'Sigue el video para instalar correctamente el mod',
-  'Atrás':'Atrás','Compartir':'Compartir',
-  'Descargar Mod Apk':'Descargar Mod Apk','Versión':'Versión','Peso':'Peso',
-  'Seguridad':'Seguridad','100% SEGURO':'100% SEGURO',
-  'Información del Juego':'Información del Juego',
-  'Características del Mod':'Características del Mod',
-  'Advertencia importante':'Advertencia importante',
-  '¡ADVERTENCIA IMPORTANTE!':'¡ADVERTENCIA IMPORTANTE!',
-  'Si el juego presenta problemas al instalar, asegúrate de desinstalar cualquier versión previa de la Google Play Store para evitar conflictos.':'Si el juego presenta problemas al instalar, asegúrate de desinstalar cualquier versión previa de la Google Play Store para evitar conflictos.',
-  'Enlaces Oficiales':'Enlaces Oficiales','También te puede gustar':'También te puede gustar',
-  'HOME':'HOME','Regresar al panel principal.':'Regresar al panel principal.',
-  'Juegos':'Juegos','Nuestra colección de mods premium.':'Nuestra colección de mods premium.',
-  'Sobre Nosotros':'Sobre Nosotros','El equipo detrás de JoelDroid Mods.':'El equipo detrás de JoelDroid Mods.',
-  'Políticas y Condiciones':'Políticas y Condiciones','Términos de uso y privacidad.':'Términos de uso y privacidad.',
-  'Entrar':'Entrar','Cancelar':'Cancelar','Descargar APK':'Descargar APK',
-  'Ver Juego':'Ver Juego','Descargar Mod':'Descargar Mod',
-  'Descargar Mod 1':'Descargar Mod 1','Descargar Mod 2':'Descargar Mod 2',
-  'Mediafire-Seguro':'Mediafire-Seguro','Verificado':'Verificado',
-  'No hay más juegos disponibles.':'No hay más juegos disponibles.',
-  'CALIFICA ESTA APP':'CALIFICA ESTA APP',
-  'Comparte tu opinión con otros usuarios':'Comparte tu opinión con otros usuarios',
-  'Valoración':'Valoración','Comentarios':'Comentarios',
-  'Escribe un comentario...':'Escribe un comentario...',
-  'Publicar':'Publicar','Sé el primero en comentar':'Sé el primero en comentar',
-  'Share':'Compartir'
-},
-en:{
-  'Todo':'All','Actualizados':'Updated','Popular':'Popular',
-  'Buscar aplicaciones...':'Search apps...',
-  'Tutorial Oficial':'Official Tutorial','Tutorial de Instalación':'Installation Tutorial',
-  'Ver Tutorial':'Watch Tutorial','Guía Paso a Paso':'Step by Step Guide',
-  'Sigue el video para instalar correctamente el mod':'Follow the video to install the mod correctly',
-  'Atrás':'Back','Compartir':'Share',
-  'Descargar Mod Apk':'Download Mod Apk','Versión':'Version','Peso':'Size',
-  'Seguridad':'Security','100% SEGURO':'100% SAFE',
-  'Información del Juego':'Game Information',
-  'Características del Mod':'Mod Features',
-  'Advertencia importante':'Important Warning',
-  '¡ADVERTENCIA IMPORTANTE!':'⚠ IMPORTANT WARNING!',
-  'Si el juego presenta problemas al instalar, asegúrate de desinstalar cualquier versión previa de la Google Play Store para evitar conflictos.':'If the game has installation issues, make sure to uninstall any previous version from the Google Play Store to avoid conflicts.',
-  'Enlaces Oficiales':'Official Links','También te puede gustar':'You may also like',
-  'HOME':'HOME','Regresar al panel principal.':'Return to main panel.',
-  'Juegos':'Games','Nuestra colección de mods premium.':'Our premium mod collection.',
-  'Sobre Nosotros':'About Us','El equipo detrás de JoelDroid Mods.':'The team behind JoelDroid Mods.',
-  'Políticas y Condiciones':'Policies & Terms','Términos de uso y privacidad.':'Terms of use and privacy.',
-  'Entrar':'Login','Cancelar':'Cancel','Descargar APK':'Download APK',
-  'Ver Juego':'View Game','Descargar Mod':'Download Mod',
-  'Descargar Mod 1':'Download Mod 1','Descargar Mod 2':'Download Mod 2',
-  'Mediafire-Seguro':'Mediafire-Safe','Verificado':'Verified',
-  'No hay más juegos disponibles.':'No more games available.',
-  'CALIFICA ESTA APP':'RATE THIS APP',
-  'Comparte tu opinión con otros usuarios':'Share your opinion with other users',
-  'Valoración':'Rating','Comentarios':'Comments',
-  'Escribe un comentario...':'Write a comment...',
-  'Publicar':'Post','Sé el primero en comentar':'Be the first to comment',
-  'Share':'Share'
-},
-pt:{
-  'Todo':'Tudo','Actualizados':'Atualizados','Popular':'Popular',
-  'Buscar aplicaciones...':'Buscar aplicativos...',
-  'Tutorial Oficial':'Tutorial Oficial','Tutorial de Instalación':'Tutorial de Instalação',
-  'Ver Tutorial':'Ver Tutorial','Guía Paso a Paso':'Guia Passo a Passo',
-  'Sigue el video para instalar correctamente el mod':'Siga o vídeo para instalar o mod corretamente',
-  'Atrás':'Voltar','Compartir':'Compartilhar',
-  'Descargar Mod Apk':'Baixar Mod Apk','Versión':'Versão','Peso':'Tamanho',
-  'Seguridad':'Segurança','100% SEGURO':'100% SEGURO',
-  'Información del Juego':'Informações do Jogo',
-  'Características del Mod':'Recursos do Mod',
-  'Advertencia importante':'Aviso importante',
-  '¡ADVERTENCIA IMPORTANTE!':'⚠ AVISO IMPORTANTE!',
-  'Si el juego presenta problemas al instalar, asegúrate de desinstalar cualquier versión previa de la Google Play Store para evitar conflictos.':'Se o jogo tiver problemas de instalação, desinstale versões anteriores da Google Play Store para evitar conflitos.',
-  'Enlaces Oficiales':'Links Oficiais','También te puede gustar':'Você também pode gostar',
-  'HOME':'INÍCIO','Regresar al panel principal.':'Voltar ao painel principal.',
-  'Juegos':'Jogos','Nuestra colección de mods premium.':'Nossa coleção de mods premium.',
-  'Sobre Nosotros':'Sobre Nós','El equipo detrás de JoelDroid Mods.':'A equipe por trás do JoelDroid Mods.',
-  'Políticas y Condiciones':'Políticas e Termos','Términos de uso y privacidad.':'Termos de uso e privacidade.',
-  'Entrar':'Entrar','Cancelar':'Cancelar','Descargar APK':'Baixar APK',
-  'Ver Juego':'Ver Jogo','Descargar Mod':'Baixar Mod',
-  'Descargar Mod 1':'Baixar Mod 1','Descargar Mod 2':'Baixar Mod 2',
-  'Mediafire-Seguro':'Mediafire-Seguro','Verificado':'Verificado',
-  'No hay más juegos disponibles.':'Não há mais jogos.',
-  'CALIFICA ESTA APP':'AVALIE ESTE APP',
-  'Comparte tu opinión con otros usuarios':'Compartilhe sua opinião com outros usuários',
-  'Valoración':'Avaliação','Comentarios':'Comentários',
-  'Escribe un comentario...':'Escreva um comentário...',
-  'Publicar':'Publicar','Sé el primero en comentar':'Seja o primeiro a comentar',
-  'Share':'Compartilhar'
-},
-de:{
-  'Todo':'Alle','Actualizados':'Aktualisiert','Popular':'Beliebt',
-  'Buscar aplicaciones...':'Apps suchen...',
-  'Tutorial Oficial':'Offizielles Tutorial','Tutorial de Instalación':'Installations-Tutorial',
-  'Ver Tutorial':'Tutorial ansehen','Guía Paso a Paso':'Schritt-für-Schritt-Anleitung',
-  'Sigue el video para instalar correctamente el mod':'Folge dem Video zur korrekten Mod-Installation',
-  'Atrás':'Zurück','Compartir':'Teilen',
-  'Descargar Mod Apk':'Mod Apk herunterladen','Versión':'Version','Peso':'Größe',
-  'Seguridad':'Sicherheit','100% SEGURO':'100% SICHER',
-  'Información del Juego':'Spielinformationen',
-  'Características del Mod':'Mod-Funktionen',
-  'Advertencia importante':'Wichtiger Hinweis',
-  '¡ADVERTENCIA IMPORTANTE!':'⚠ WICHTIGER HINWEIS!',
-  'Si el juego presenta problemas al instalar, asegúrate de desinstalar cualquier versión previa de la Google Play Store para evitar conflictos.':'Bei Installationsproblemen, deinstalliere vorherige Versionen aus dem Google Play Store.',
-  'Enlaces Oficiales':'Offizielle Links','También te puede gustar':'Das könnte dir gefallen',
-  'HOME':'START','Regresar al panel principal.':'Zur Hauptseite zurück.',
-  'Juegos':'Spiele','Nuestra colección de mods premium.':'Unsere Premium-Mod-Sammlung.',
-  'Sobre Nosotros':'Über uns','El equipo detrás de JoelDroid Mods.':'Das Team hinter JoelDroid Mods.',
-  'Políticas y Condiciones':'Richtlinien & Bedingungen','Términos de uso y privacidad.':'Nutzungsbedingungen & Datenschutz.',
-  'Entrar':'Einloggen','Cancelar':'Abbrechen','Descargar APK':'APK Herunterladen',
-  'Ver Juego':'Spiel ansehen','Descargar Mod':'Mod herunterladen',
-  'Descargar Mod 1':'Mod 1 herunterladen','Descargar Mod 2':'Mod 2 herunterladen',
-  'Mediafire-Seguro':'Mediafire-Sicher','Verificado':'Verifiziert',
-  'No hay más juegos disponibles.':'Keine weiteren Spiele.',
-  'CALIFICA ESTA APP':'APP BEWERTEN',
-  'Comparte tu opinión con otros usuarios':'Teile deine Meinung mit anderen Nutzern',
-  'Valoración':'Bewertung','Comentarios':'Kommentare',
-  'Escribe un comentario...':'Kommentar schreiben...',
-  'Publicar':'Veröffentlichen','Sé el primero en comentar':'Sei der Erste, der kommentiert',
-  'Share':'Teilen'
-},
-ru:{
-  'Todo':'Все','Actualizados':'Обновлённые','Popular':'Популярные',
-  'Buscar aplicaciones...':'Поиск приложений...',
-  'Tutorial Oficial':'Официальный туториал','Tutorial de Instalación':'Руководство по установке',
-  'Ver Tutorial':'Смотреть туториал','Guía Paso a Paso':'Пошаговая инструкция',
-  'Sigue el video para instalar correctamente el mod':'Следуйте видео для правильной установки мода',
-  'Atrás':'Назад','Compartir':'Поделиться',
-  'Descargar Mod Apk':'Скачать Mod Apk','Versión':'Версия','Peso':'Размер',
-  'Seguridad':'Безопасность','100% SEGURO':'100% БЕЗОПАСНО',
-  'Información del Juego':'Информация об игре',
-  'Características del Mod':'Возможности мода',
-  'Advertencia importante':'Важное предупреждение',
-  '¡ADVERTENCIA IMPORTANTE!':'⚠ ВАЖНОЕ ПРЕДУПРЕЖДЕНИЕ!',
-  'Si el juego presenta problemas al instalar, asegúrate de desinstalar cualquier versión previa de la Google Play Store para evitar conflictos.':'При проблемах с установкой удалите предыдущие версии из Google Play Store.',
-  'Enlaces Oficiales':'Официальные ссылки','También te puede gustar':'Вам также понравится',
-  'HOME':'ГЛАВНАЯ','Regresar al panel principal.':'Вернуться на главную.',
-  'Juegos':'Игры','Nuestra colección de mods premium.':'Коллекция премиум-модов.',
-  'Sobre Nosotros':'О нас','El equipo detrás de JoelDroid Mods.':'Команда JoelDroid Mods.',
-  'Políticas y Condiciones':'Политика и условия','Términos de uso y privacidad.':'Условия использования и конфиденциальность.',
-  'Entrar':'Войти','Cancelar':'Отмена','Descargar APK':'Скачать APK',
-  'Ver Juego':'Смотреть игру','Descargar Mod':'Скачать Mod',
-  'Descargar Mod 1':'Скачать Mod 1','Descargar Mod 2':'Скачать Mod 2',
-  'Mediafire-Seguro':'Mediafire-Безопасно','Verificado':'Проверено',
-  'No hay más juegos disponibles.':'Нет больше игр.',
-  'CALIFICA ESTA APP':'ОЦЕНИТЕ ПРИЛОЖЕНИЕ',
-  'Comparte tu opinión con otros usuarios':'Поделитесь мнением с другими пользователями',
-  'Valoración':'Рейтинг','Comentarios':'Комментарии',
-  'Escribe un comentario...':'Написать комментарий...',
-  'Publicar':'Опубликовать','Sé el primero en comentar':'Будьте первым, кто прокомментирует',
-  'Share':'Поделиться'
-},
-'zh-CN':{
-  'Todo':'全部','Actualizados':'已更新','Popular':'热门',
-  'Buscar aplicaciones...':'搜索应用...',
-  'Tutorial Oficial':'官方教程','Tutorial de Instalación':'安装教程',
-  'Ver Tutorial':'观看教程','Guía Paso a Paso':'步骤指南',
-  'Sigue el video para instalar correctamente el mod':'按视频正确安装Mod',
-  'Atrás':'返回','Compartir':'分享',
-  'Descargar Mod Apk':'下载 Mod Apk','Versión':'版本','Peso':'大小',
-  'Seguridad':'安全性','100% SEGURO':'100% 安全',
-  'Información del Juego':'游戏信息',
-  'Características del Mod':'MOD特性',
-  'Advertencia importante':'重要警告',
-  '¡ADVERTENCIA IMPORTANTE!':'⚠ 重要警告！',
-  'Si el juego presenta problemas al instalar, asegúrate de desinstalar cualquier versión previa de la Google Play Store para evitar conflictos.':'如遇安装问题，请先从Google Play商店卸载旧版本以避免冲突。',
-  'Enlaces Oficiales':'官方链接','También te puede gustar':'您可能还喜欢',
-  'HOME':'主页','Regresar al panel principal.':'返回主面板。',
-  'Juegos':'游戏','Nuestra colección de mods premium.':'高级MOD合集。',
-  'Sobre Nosotros':'关于我们','El equipo detrás de JoelDroid Mods.':'JoelDroid Mods团队。',
-  'Políticas y Condiciones':'政策和条款','Términos de uso y privacidad.':'使用条款和隐私。',
-  'Entrar':'登录','Cancelar':'取消','Descargar APK':'下载 APK',
-  'Ver Juego':'查看游戏','Descargar Mod':'下载Mod',
-  'Descargar Mod 1':'下载 Mod 1','Descargar Mod 2':'下载 Mod 2',
-  'Mediafire-Seguro':'Mediafire-安全','Verificado':'已验证',
-  'No hay más juegos disponibles.':'没有更多游戏。',
-  'CALIFICA ESTA APP':'评价此应用',
-  'Comparte tu opinión con otros usuarios':'与其他用户分享您的意见',
-  'Valoración':'评分','Comentarios':'评论',
-  'Escribe un comentario...':'写评论...',
-  'Publicar':'发布','Sé el primero en comentar':'成为第一个评论的人',
-  'Share':'分享'
-},
-ja:{
-  'Todo':'すべて','Actualizados':'更新済み','Popular':'人気',
-  'Buscar aplicaciones...':'アプリを検索...',
-  'Tutorial Oficial':'公式チュートリアル','Tutorial de Instalación':'インストールガイド',
-  'Ver Tutorial':'チュートリアルを見る','Guía Paso a Paso':'ステップガイド',
-  'Sigue el video para instalar correctamente el mod':'動画に従ってModを正しくインストール',
-  'Atrás':'戻る','Compartir':'共有',
-  'Descargar Mod Apk':'Mod Apkをダウンロード','Versión':'バージョン','Peso':'サイズ',
-  'Seguridad':'セキュリティ','100% SEGURO':'100% 安全',
-  'Información del Juego':'ゲーム情報',
-  'Características del Mod':'MOD機能',
-  'Advertencia importante':'重要な警告',
-  '¡ADVERTENCIA IMPORTANTE!':'⚠ 重要な警告！',
-  'Si el juego presenta problemas al instalar, asegúrate de desinstalar cualquier versión previa de la Google Play Store para evitar conflictos.':'インストールに問題がある場合は、Google PlayストアからAPKの旧バージョンをアンインストールしてください。',
-  'Enlaces Oficiales':'公式リンク','También te puede gustar':'おすすめ',
-  'HOME':'ホーム','Regresar al panel principal.':'メインパネルへ戻る。',
-  'Juegos':'ゲーム','Nuestra colección de mods premium.':'プレミアムMODコレクション。',
-  'Sobre Nosotros':'私たちについて','El equipo detrás de JoelDroid Mods.':'JoelDroid Modsチーム。',
-  'Políticas y Condiciones':'ポリシーと条件','Términos de uso y privacidad.':'利用規約とプライバシー。',
-  'Entrar':'ログイン','Cancelar':'キャンセル','Descargar APK':'APKをダウンロード',
-  'Ver Juego':'ゲームを見る','Descargar Mod':'Modをダウンロード',
-  'Descargar Mod 1':'Mod 1をダウンロード','Descargar Mod 2':'Mod 2をダウンロード',
-  'Mediafire-Seguro':'Mediafire-安全','Verificado':'認証済み',
-  'No hay más juegos disponibles.':'ゲームなし。',
-  'CALIFICA ESTA APP':'このアプリを評価',
-  'Comparte tu opinión con otros usuarios':'他のユーザーと意見を共有',
-  'Valoración':'評価','Comentarios':'コメント',
-  'Escribe un comentario...':'コメントを書く...',
-  'Publicar':'投稿','Sé el primero en comentar':'最初のコメントを書く',
-  'Share':'共有'
-},
-tr:{
-  'Todo':'Tümü','Actualizados':'Güncellenenler','Popular':'Popüler',
-  'Buscar aplicaciones...':'Uygulama ara...',
-  'Tutorial Oficial':'Resmi Eğitim','Tutorial de Instalación':'Kurulum Rehberi',
-  'Ver Tutorial':'Eğitimi İzle','Guía Paso a Paso':'Adım Adım Rehber',
-  'Sigue el video para instalar correctamente el mod':'Modu doğru yüklemek için videoyu izle',
-  'Atrás':'Geri','Compartir':'Paylaş',
-  'Descargar Mod Apk':'Mod Apk İndir','Versión':'Sürüm','Peso':'Boyut',
-  'Seguridad':'Güvenlik','100% SEGURO':'%100 GÜVENLİ',
-  'Información del Juego':'Oyun Bilgisi',
-  'Características del Mod':'Mod Özellikleri',
-  'Advertencia importante':'Önemli Uyarı',
-  '¡ADVERTENCIA IMPORTANTE!':'⚠ ÖNEMLİ UYARI!',
-  'Si el juego presenta problemas al instalar, asegúrate de desinstalar cualquier versión previa de la Google Play Store para evitar conflictos.':'Kurulum sorunlarında Google Play Store önceki sürümünü kaldırın.',
-  'Enlaces Oficiales':'Resmi Bağlantılar','También te puede gustar':'Bunları da beğenebilirsin',
-  'HOME':'ANA SAYFA','Regresar al panel principal.':'Ana panele dön.',
-  'Juegos':'Oyunlar','Nuestra colección de mods premium.':'Premium mod koleksiyonumuz.',
-  'Sobre Nosotros':'Hakkımızda','El equipo detrás de JoelDroid Mods.':'JoelDroid Mods ekibi.',
-  'Políticas y Condiciones':'Politika ve Koşullar','Términos de uso y privacidad.':'Kullanım şartları ve gizlilik.',
-  'Entrar':'Giriş','Cancelar':'İptal','Descargar APK':'APK İndir',
-  'Ver Juego':'Oyunu Gör','Descargar Mod':'Mod İndir',
-  'Descargar Mod 1':'Mod 1 İndir','Descargar Mod 2':'Mod 2 İndir',
-  'Mediafire-Seguro':'Mediafire-Güvenli','Verificado':'Doğrulandı',
-  'No hay más juegos disponibles.':'Daha fazla oyun yok.',
-  'CALIFICA ESTA APP':'UYGULAMAYI DEĞERLENDIR',
-  'Comparte tu opinión con otros usuarios':'Görüşünü diğer kullanıcılarla paylaş',
-  'Valoración':'Değerlendirme','Comentarios':'Yorumlar',
-  'Escribe un comentario...':'Yorum yaz...',
-  'Publicar':'Yayınla','Sé el primero en comentar':'İlk yorum yapan sen ol',
-  'Share':'Paylaş'
-},
-hi:{
-  'Todo':'सभी','Actualizados':'अपडेटेड','Popular':'लोकप्रिय',
-  'Buscar aplicaciones...':'ऐप खोजें...',
-  'Tutorial Oficial':'आधिकारिक ट्यूटोरियल','Tutorial de Instalación':'इंस्टॉलेशन गाइड',
-  'Ver Tutorial':'ट्यूटोरियल देखें','Guía Paso a Paso':'चरण-दर-चरण गाइड',
-  'Sigue el video para instalar correctamente el mod':'Mod सही तरीके से इंस्टॉल करने के लिए वीडियो देखें',
-  'Atrás':'वापस','Compartir':'साझा करें',
-  'Descargar Mod Apk':'Mod Apk डाउनलोड करें','Versión':'संस्करण','Peso':'आकार',
-  'Seguridad':'सुरक्षा','100% SEGURO':'100% सुरक्षित',
-  'Información del Juego':'गेम जानकारी',
-  'Características del Mod':'Mod विशेषताएँ',
-  'Advertencia importante':'महत्वपूर्ण चेतावनी',
-  '¡ADVERTENCIA IMPORTANTE!':'⚠ महत्वपूर्ण चेतावनी!',
-  'Si el juego presenta problemas al instalar, asegúrate de desinstalar cualquier versión previa de la Google Play Store para evitar conflictos.':'इंस्टॉलेशन समस्याओं के लिए Google Play Store से पुराना संस्करण अनइंस्टॉल करें।',
-  'Enlaces Oficiales':'आधिकारिक लिंक','También te puede gustar':'आपको यह भी पसंद आ सकता है',
-  'HOME':'होम','Regresar al panel principal.':'मुख्य पैनल पर वापस।',
-  'Juegos':'गेम्स','Nuestra colección de mods premium.':'प्रीमियम मॉड संग्रह।',
-  'Sobre Nosotros':'हमारे बारे में','El equipo detrás de JoelDroid Mods.':'JoelDroid Mods टीम।',
-  'Políticas y Condiciones':'नीतियां और शर्तें','Términos de uso y privacidad.':'उपयोग की शर्तें और गोपनीयता।',
-  'Entrar':'प्रवेश करें','Cancelar':'रद्द करें','Descargar APK':'APK डाउनलोड करें',
-  'Ver Juego':'गेम देखें','Descargar Mod':'Mod डाउनलोड करें',
-  'Descargar Mod 1':'Mod 1 डाउनलोड करें','Descargar Mod 2':'Mod 2 डाउनलोड करें',
-  'Mediafire-Seguro':'Mediafire-सुरक्षित','Verificado':'सत्यापित',
-  'No hay más juegos disponibles.':'कोई और गेम नहीं।',
-  'CALIFICA ESTA APP':'इस ऐप को रेट करें',
-  'Comparte tu opinión con otros usuarios':'अन्य उपयोगकर्ताओं के साथ अपनी राय साझा करें',
-  'Valoración':'रेटिंग','Comentarios':'टिप्पणियाँ',
-  'Escribe un comentario...':'टिप्पणी लिखें...',
-  'Publicar':'प्रकाशित करें','Sé el primero en comentar':'पहले टिप्पणी करने वाले बनें',
-  'Share':'साझा करें'
-},
-fr:{
-  'Todo':'Tout','Actualizados':'Mis à jour','Popular':'Populaire',
-  'Buscar aplicaciones...':'Rechercher des apps...',
-  'Tutorial Oficial':'Tutoriel Officiel','Tutorial de Instalación':'Tutoriel d\'Installation',
-  'Ver Tutorial':'Voir le Tutoriel','Guía Paso a Paso':'Guide Pas à Pas',
-  'Sigue el video para instalar correctamente el mod':'Suivez la vidéo pour installer le mod correctement',
-  'Atrás':'Retour','Compartir':'Partager',
-  'Descargar Mod Apk':'Télécharger Mod Apk','Versión':'Version','Peso':'Taille',
-  'Seguridad':'Sécurité','100% SEGURO':'100% SÛR',
-  'Información del Juego':'Informations sur le Jeu',
-  'Características del Mod':'Fonctionnalités du Mod',
-  'Advertencia importante':'Avertissement important',
-  '¡ADVERTENCIA IMPORTANTE!':'⚠ AVERTISSEMENT IMPORTANT!',
-  'Si el juego presenta problemas al instalar, asegúrate de desinstalar cualquier versión previa de la Google Play Store para evitar conflictos.':'En cas de problème d\'installation, désinstallez les versions précédentes du Google Play Store pour éviter les conflits.',
-  'Enlaces Oficiales':'Liens Officiels','También te puede gustar':'Vous aimerez aussi',
-  'HOME':'ACCUEIL','Regresar al panel principal.':'Retour au panneau principal.',
-  'Juegos':'Jeux','Nuestra colección de mods premium.':'Notre collection de mods premium.',
-  'Sobre Nosotros':'À propos','El equipo detrás de JoelDroid Mods.':'L\'équipe derrière JoelDroid Mods.',
-  'Políticas y Condiciones':'Politiques et Conditions','Términos de uso y privacidad.':'Conditions d\'utilisation et confidentialité.',
-  'Entrar':'Entrer','Cancelar':'Annuler','Descargar APK':'Télécharger APK',
-  'Ver Juego':'Voir le Jeu','Descargar Mod':'Télécharger Mod',
-  'Descargar Mod 1':'Télécharger Mod 1','Descargar Mod 2':'Télécharger Mod 2',
-  'Mediafire-Seguro':'Mediafire-Sûr','Verificado':'Vérifié',
-  'No hay más juegos disponibles.':'Aucun autre jeu.',
-  'CALIFICA ESTA APP':'ÉVALUER CETTE APP',
-  'Comparte tu opinión con otros usuarios':'Partagez votre avis avec d\'autres utilisateurs',
-  'Valoración':'Évaluation','Comentarios':'Commentaires',
-  'Escribe un comentario...':'Écrire un commentaire...',
-  'Publicar':'Publier','Sé el primero en comentar':'Soyez le premier à commenter',
-  'Share':'Partager'
-}
-};
+/* Diccionario TR eliminado: ahora vive en /i18n/ui/<idioma>.json (ver jd-i18n.js) */
+
 
 // ── Traducción instantánea por clave de diccionario ───────────────
 function tStr(es){
-  if(currentLang==='es') return es;
-  var d=TR[currentLang];
-  return(d&&d[es]!==undefined)?d[es]:es;
+  if(currentLang==='es'||!window.JDI18N) return es;
+  return JDI18N.s(es);
 }
 // Alias para i18n keys heredados
 function t(key){
@@ -2322,68 +2057,12 @@ function t(key){
   return tStr(es);
 }
 
-// ── MyMemory API: contenido dinamico con fallback robusto ───────────
-// Si la API falla (limite excedido, sin conexion), muestra el texto
-// ORIGINAL de Firebase. NUNCA muestra mensajes de error de la API.
-function _ck(lang,txt){return lang+'|'+txt.slice(0,110);}
+// ── Traducción de contenido dinámico (descripciones, características…) ──
+// Solo lee los diccionarios estáticos de /i18n/ (sin llamadas a Google/MyMemory).
+// Si un texto aún no tiene traducción, se muestra el original: nunca queda vacío.
 function trAPI(text,cb){
-  if(!text||!text.trim()||currentLang==='es'){cb(text);return;}
-  if(window.JDI18N){ JDI18N.tr(text,cb); return; }
-  // Diccionario local de terminos clave — funciona sin API
-  var _localDict={
-    en:{'Descargar':'Download','Descarga':'Download','Versión':'Version',
-        'Peso':'Size','Seguridad':'Security','Verificado':'Verified',
-        'Actualizados':'Updated','Popular':'Popular','Todo':'All',
-        'Requisitos':'Requirements','Características':'Features',
-        'Gratis':'Free','Mod':'Mod','Juego':'Game'},
-    pt:{'Descargar':'Baixar','Descarga':'Download','Versión':'Versão',
-        'Peso':'Tamanho','Seguridad':'Segurança','Verificado':'Verificado',
-        'Actualizados':'Atualizados','Todo':'Tudo','Gratis':'Grátis'},
-    de:{'Descargar':'Herunterladen','Descarga':'Download','Versión':'Version',
-        'Peso':'Größe','Seguridad':'Sicherheit','Verificado':'Verifiziert',
-        'Actualizados':'Aktualisiert','Todo':'Alle','Gratis':'Kostenlos'},
-    ru:{'Descargar':'Скачать','Descarga':'Скачать','Versión':'Версия',
-        'Peso':'Размер','Seguridad':'Безопасность','Verificado':'Проверено',
-        'Actualizados':'Обновлено','Todo':'Все','Gratis':'Бесплатно'},
-    fr:{'Descargar':'Télécharger','Descarga':'Télécharger','Versión':'Version',
-        'Peso':'Taille','Seguridad':'Sécurité','Verificado':'Vérifié',
-        'Actualizados':'Mis à jour','Todo':'Tout','Gratis':'Gratuit'}
-  };
-  var ck=_ck(currentLang,text);
-  // 1) Cache en memoria
-  if(_trMem[ck]){cb(_trMem[ck]);return;}
-  // 2) Cache en localStorage
-  try{var s=localStorage.getItem('_t_'+ck);if(s&&s!=='NULL'&&s.indexOf('MYMEMORY')<0){_trMem[ck]=s;cb(s);return;}}catch(e){}
-  // 3) Deduplicar peticiones en vuelo
-  if(_trQ[ck]){_trQ[ck].push(cb);return;}
-  _trQ[ck]=[cb];
-  var lc={'zh-CN':'zh'}; var lk=lc[currentLang]||currentLang;
-  // Timeout de seguridad: si la API tarda mas de 4s, usar texto original
-  var _done=false;
-  var _fallbackTimer=setTimeout(function(){
-    if(_done)return; _done=true;
-    (_trQ[ck]||[]).forEach(function(f){f(text);});delete _trQ[ck];
-  },4000);
-  fetch('https://api.mymemory.translated.net/get?q='+encodeURIComponent(text)+'&langpair=es|'+lk)
-    .then(function(r){return r.json();})
-    .then(function(d){
-      if(_done)return; _done=true; clearTimeout(_fallbackTimer);
-      var tr=text; // default: texto original (NUNCA mensaje de error)
-      if(d&&d.responseData&&d.responseData.translatedText){
-        var t2=d.responseData.translatedText;
-        // Rechazar respuestas que son mensajes de error de MyMemory
-        var isErr=(t2==='NULL'||t2.indexOf('MYMEMORY')>=0||t2.indexOf('QUERY LENGTH')>=0||t2.indexOf('PLEASE')>=0||t2.length<1);
-        if(!isErr) tr=t2;
-      }
-      _trMem[ck]=tr;
-      try{localStorage.setItem('_t_'+ck,tr);}catch(e){}
-      (_trQ[ck]||[]).forEach(function(f){f(tr);});delete _trQ[ck];
-    })
-    .catch(function(){
-      if(_done)return; _done=true; clearTimeout(_fallbackTimer);
-      // Error de red → texto original, sin mensajes de error visibles
-      (_trQ[ck]||[]).forEach(function(f){f(text);});delete _trQ[ck];
-    });
+  if(!text||!String(text).trim()||currentLang==='es'||!window.JDI18N){ cb(text); return; }
+  JDI18N.tr(text,cb);
 }
 // Helper: traduce un elemento por ID y actualiza innerText
 function trEl(id,text){
@@ -2395,17 +2074,7 @@ function trEl(id,text){
 
 // ── Detectar idioma del navegador/dispositivo ─────────────────────
 function detectBrowserLanguage(){
-  // Revisar todos los idiomas preferidos del navegador/dispositivo
-  var langs=(navigator.languages&&navigator.languages.length)?navigator.languages:[navigator.language||navigator.userLanguage||'es'];
-  var supported=['es','en','pt','de','ru','zh-CN','ja','tr','hi','fr'];
-  for(var li=0;li<langs.length;li++){
-    var bl=(langs[li]||'').toLowerCase();
-    if(bl.startsWith('zh'))return'zh-CN';
-    for(var i=0;i<supported.length;i++){
-      if(bl.startsWith(supported[i].toLowerCase().split('-')[0]))return supported[i];
-    }
-  }
-  return'es';
+  return (window.JDI18N&&JDI18N.detect)?JDI18N.detect():(window.__JD_PRELANG||'es');
 }
 
 // ── Mapa key → español para data-i18n heredados ───────────────────
@@ -2541,11 +2210,13 @@ function applyTranslations(lang){
 function selectLanguage(langCode, flagUrl){
   var m = document.getElementById('lang-menu');
   if(m) m.classList.remove('active');
-  applyTranslations(langCode);
-  // NO llamar renderGames() aquí — causa parpadeo innecesario.
-  // applyTranslations() ya actualiza filtros, botones y lanza _jdTranslateNewCards().
-  // Solo re-renderizar la vista de detalle si está abierta.
-  if(currentDetailId) showDetail(currentDetailId);
+  var go=function(){
+    applyTranslations(langCode);
+    try{ if(window.JDI18N){ JDI18N.autoDom(document.body,window.__JD_SKIP||''); JDI18N.apply(document); } }catch(e){}
+    if(currentDetailId) showDetail(currentDetailId);
+  };
+  /* primero se carga el diccionario del idioma (instantáneo si ya está), luego se cambia todo junto */
+  if(window.JDI18N && JDI18N.use) JDI18N.use(langCode).then(go,go); else go();
 }
 
 /* ═══════════════════════════════════════════════════════════════════
@@ -2888,7 +2559,7 @@ function showDetailAndScroll(id){
 }
 
 function refreshIcons(){try{if(window.lucide&&window.lucide.createIcons)window.lucide.createIcons();}catch(e){}if(!window.lucide){setTimeout(refreshIcons,150);}}
-function resetPage(){window.location.href=_jdBaseUrl();}
+function resetPage(){ try{ window.__jdDlWaitOff&&window.__jdDlWaitOff(); }catch(e){} window.location.href=_jdBaseUrl(); }
 
 /* ── URL base limpia: elimina /index.html del pathname ──────────
    https://joeldroidmods.com/index.html → https://joeldroidmods.com/
@@ -2898,6 +2569,8 @@ function _jdBaseUrl(){
   var path   = window.location.pathname;
   // Quitar index.html del final si existe
   path = path.replace(/\/index\.html$/i, '/').replace(/\/index\.htm$/i, '/');
+  /* Una página de juego (/mod/nombre/) NO es el inicio: el inicio siempre es la raíz */
+  if(/^\/(mod|mods|game|juego|app|apps|download|descarga)(\/|$)/i.test(path)) path = '/';
   // Asegurar que termina en /
   if(!path.endsWith('/')) path += '/';
   return origin + path;
@@ -3492,6 +3165,7 @@ function showDetail(id){
   /* La URL pasa a ?mod=slug → marcamos el deep-link como resuelto para que
      ninguna actualización posterior vuelva a abrir/reconstruir esta ficha. */
   window.__JD_DEEPLINK_RESOLVED = true;
+  try{ window.__jdDlWaitOff && window.__jdDlWaitOff(); }catch(_w){}
   try{
     var _dvOpen = document.getElementById('detail-view');
     if(_dvOpen && !_dvOpen.classList.contains('hidden') &&
@@ -3523,7 +3197,21 @@ function showDetail(id){
   try {
     var _slug = (typeof _jdPublicSlug === 'function') ? _jdPublicSlug(game) : String(game.id || id);
     var _shareUrl = _jdBaseUrl() + '?mod=' + encodeURIComponent(_slug);
-    window.history.replaceState({ modId: String(id), slug: _slug }, document.title, _shareUrl);
+    var _st = { jdDetail: String(id), modId: String(id), slug: _slug };
+    if(window.__jdFromPop){
+      window.history.replaceState(_st, document.title, _shareUrl);
+    }else if(window.__jdDeepArrive){
+      /* llegó por enlace compartido: debajo queda el menú inicial → "Atrás" no lo saca del sitio */
+      window.__jdDeepArrive = false;
+      window.history.replaceState({ jdHome: 1 }, 'JoelDroid Mods', _jdBaseUrl());
+      window.history.pushState(_st, document.title, _shareUrl);
+      window.__jdCanBack = true;
+    }else if(window.history.state && window.history.state.jdDetail && window.__jdCanBack){
+      window.history.replaceState(_st, document.title, _shareUrl);
+    }else{
+      window.history.pushState(_st, document.title, _shareUrl);
+      window.__jdCanBack = true;
+    }
   } catch(e) {}
 
   // ══ ACTUALIZAR META OG TAGS DINÁMICAMENTE ════════════════════════
@@ -3778,7 +3466,17 @@ function showDetail(id){
   try{ if(window.__jdEnsureFb) window.__jdEnsureFb(); jdHydrateGame(id,function(g){ if(g && String(currentDetailId)===String(id)) _jdRenderScreens(g); }); }catch(_h){}
 }
 
-function closeDetail(){
+function closeDetail(fromPop){
+  if(fromPop!==true){
+    try{
+      if(window.__jdCanBack && window.history.state && window.history.state.jdDetail){
+        window.__jdCanBack = false;
+        window.history.back();      /* popstate cierra la ficha */
+        return;
+      }
+    }catch(_b){}
+  }
+  try{ window.__jdDlWaitOff && window.__jdDlWaitOff(); }catch(_w){}
   var dv=document.getElementById('detail-view');
   if(dv)dv.classList.add('hidden');
   document.body.classList.remove('detail-open');
@@ -3788,7 +3486,7 @@ function closeDetail(){
   try{ window.scrollTo({top:0,left:0,behavior:'auto'}); }catch(e){}
   currentDetailId=null;
   try{ document.title = 'JoelDroid Mods - MOD APK & Games for Android | 2026'; }catch(e){}
-  try{ window.history.replaceState({}, '', window.location.pathname); }catch(e){}
+  try{ window.history.replaceState({ jdHome: 1 }, '', _jdBaseUrl()); }catch(e){}
 
   // ══ RESTAURAR META OG AL ESTADO GENERAL DEL SITIO ════════════════
   try {
@@ -4412,14 +4110,18 @@ function checkDeepLink(){
     if(found){
       if(siteState && (!siteState.gamesList || !siteState.gamesList.length)) siteState.gamesList = games;
       window.__JD_DEEPLINK.opened = true;
-      window.__JD_DEEPLINK_RESOLVED = true;
+      window.__jdDeepArrive = true;
       showDetail(found.id);
       return;
     }
+    if(!games.length){ setTimeout(checkDeepLink, 300); return; }   /* lista aún no llegó: esperar sin rendirse */
     window.__JD_DEEPLINK.tries = (window.__JD_DEEPLINK.tries||0) + 1;
-    if(window.__JD_DEEPLINK.tries < 80){
+    if(window.__JD_DEEPLINK.tries < 30){
       setTimeout(checkDeepLink, window.__JD_DEEPLINK.tries < 20 ? 80 : 250);
     }else{
+      window.__JD_DEEPLINK_RESOLVED = true;
+      try{ window.__jdDlWaitOff && window.__jdDlWaitOff(); }catch(_w){}
+      try{ window.history.replaceState({ jdHome: 1 }, '', _jdBaseUrl()); }catch(_r){}
       try{ showToast('⚠️ No se encontró el juego del enlace. Actualiza o revisa si sigue publicado.'); }catch(_e){}
     }
   }catch(e){}
@@ -6674,6 +6376,21 @@ window.onload=function(){
 
 
 <script>
+/* ATRÁS / ADELANTE del navegador y del botón del celular */
+window.addEventListener('popstate', function(e){
+  try{
+    var s = e.state || {};
+    if(s.jdDetail){
+      window.__jdFromPop = true;
+      try{ showDetail(s.jdDetail); }finally{ window.__jdFromPop = false; }
+      window.__jdCanBack = true;
+      return;
+    }
+    if(document.body.classList.contains('detail-open')) closeDetail(true);
+  }catch(err){}
+});
+</script>
+<script>
 /* DETALLE EN MODO PÁGINA */
 (function JDDetailPageMode(){
   function sync(){
@@ -6924,7 +6641,7 @@ document.addEventListener('keydown',function(e){var lb=document.getElementById('
 function jdTab(key){
   try{
     if(typeof jdClosePolicies==='function' && document.body.classList.contains('policies-open')) jdClosePolicies();
-    if(typeof closeDetail==='function' && document.body.classList.contains('detail-open')) closeDetail();
+    if(key!=='home' && typeof closeDetail==='function' && document.body.classList.contains('detail-open')) closeDetail();
   }catch(e){}
   // 4 filas x 4 juegos SOLO al manipular Todos/Actualizados/Popular.
   // Home siempre vuelve a las 3 filas habituales (además recarga la página).
@@ -7185,7 +6902,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <script>/* lista de paginas /mod/ ya publicadas (para que el boton Compartir use el enlace nuevo solo si existe) */
 setTimeout(function(){try{fetch('/mod/slugs.json',{cache:'no-cache'}).then(function(r){return r.ok?r.json():[];}).then(function(a){var m={};(a||[]).forEach(function(x){m[x]=1;});window.__JD_MODSET=m;}).catch(function(){});}catch(e){}},2500);</script>
 <!--JD-SEO-LINKS-->
-<nav id="jd-seo-links" lang="en" aria-label="Android MOD APK games"><details><summary>Browse all 37 Android MOD APK games</summary><ul><li><a href="/mod/elite-auto-brasil/">Elite Auto Brasil</a></li><li><a href="/mod/car-parking-multiplayer/">Car Parking Multiplayer</a></li><li><a href="/mod/bus-masters-india/">Bus Masters India</a></li><li><a href="/mod/truck-simulator-evo-drive-usa/">Truck Simulator EVO: Drive USA</a></li><li><a href="/mod/truck-simulator-pro-usa/">Truck Simulator PRO USA</a></li><li><a href="/mod/car-simulator-2/">Car Simulator 2</a></li><li><a href="/mod/projeto-grau-2/">Projeto Grau 2</a></li><li><a href="/mod/truckers-of-europe-3/">Truckers of Europe 3</a></li><li><a href="/mod/truck-simulator-big-rigs/">Truck Simulator Big Rigs</a></li><li><a href="/mod/truck-simulator-legends-usa/">Truck Simulator Legends Usa</a></li><li><a href="/mod/bus-simulator-ultimate/">Bus Simulator Ultimate</a></li><li><a href="/mod/off-the-road-2/">Off The Road 2</a></li><li><a href="/mod/truck-simulator-ultimate/">Truck Simulator : Ultimate</a></li><li><a href="/mod/bus-simulator-indonesia/">Bus Simulator Indonesia</a></li><li><a href="/mod/bus-simulator-coach-master/">Bus Simulator : Coach Master</a></li><li><a href="/mod/american-farming-2/">American Farming 2</a></li><li><a href="/mod/farming-simulator-26/">Farming Simulator 26</a></li><li><a href="/mod/subway-surfers/">Subway Surfers</a></li><li><a href="/mod/moto-wheelie-3d/">Moto Wheelie 3D</a></li><li><a href="/mod/car-parking-multiplayer-2/">Car Parking Multiplayer 2</a></li><li><a href="/mod/global-truck-online/">Global Truck Online</a></li><li><a href="/mod/truckers-brasil-online/">Truckers Brasil Online</a></li><li><a href="/mod/rally-fury/">Rally Fury</a></li><li><a href="/mod/bus-simulator-world/">Bus Simulator World</a></li><li><a href="/mod/fr-legends/">FR Legends</a></li><li><a href="/mod/carx-drift-racing-3/">CarX Drift Racing 3</a></li><li><a href="/mod/bus-simulator-2023/">Bus Simulator 2023</a></li><li><a href="/mod/hill-climb-racing/">Hill Climb Racing</a></li><li><a href="/mod/universal-truck-simulator/">Universal Truck Simulator</a></li><li><a href="/mod/grand-truck-simulator-2/">Grand Truck Simulator 2</a></li><li><a href="/mod/truck-simulator-indonesia/">Truck Simulator Indonesia</a></li><li><a href="/mod/world-bus-driving-simulator/">World Bus Driving Simulator</a></li><li><a href="/mod/world-truck-driving-simulator/">World Truck Driving Simulator</a></li><li><a href="/mod/bus-simulator-india/">Bus Simulator India</a></li><li><a href="/mod/drivers-jobs-online-simulator/">DRIVERS JOBS ONLINE SIMULATOR</a></li><li><a href="/mod/off-the-road/">Off The Road</a></li><li><a href="/mod/hungry-shark-world/">Hungry Shark World</a></li></ul></details></nav>
+<nav id="jd-seo-links" lang="en" aria-label="Android MOD APK games"><details><summary>Browse all 37 Android MOD APK games</summary><ul><li><a href="/mod/american-farming-2/">American Farming 2</a></li><li><a href="/mod/elite-auto-brasil/">Elite Auto Brasil</a></li><li><a href="/mod/car-parking-multiplayer/">Car Parking Multiplayer</a></li><li><a href="/mod/bus-masters-india/">Bus Masters India</a></li><li><a href="/mod/truck-simulator-evo-drive-usa/">Truck Simulator EVO: Drive USA</a></li><li><a href="/mod/truck-simulator-pro-usa/">Truck Simulator PRO USA</a></li><li><a href="/mod/car-simulator-2/">Car Simulator 2</a></li><li><a href="/mod/projeto-grau-2/">Projeto Grau 2</a></li><li><a href="/mod/truckers-of-europe-3/">Truckers of Europe 3</a></li><li><a href="/mod/truck-simulator-big-rigs/">Truck Simulator Big Rigs</a></li><li><a href="/mod/truck-simulator-legends-usa/">Truck Simulator Legends Usa</a></li><li><a href="/mod/bus-simulator-ultimate/">Bus Simulator Ultimate</a></li><li><a href="/mod/off-the-road-2/">Off The Road 2</a></li><li><a href="/mod/truck-simulator-ultimate/">Truck Simulator : Ultimate</a></li><li><a href="/mod/bus-simulator-indonesia/">Bus Simulator Indonesia</a></li><li><a href="/mod/bus-simulator-coach-master/">Bus Simulator : Coach Master</a></li><li><a href="/mod/farming-simulator-26/">Farming Simulator 26</a></li><li><a href="/mod/subway-surfers/">Subway Surfers</a></li><li><a href="/mod/moto-wheelie-3d/">Moto Wheelie 3D</a></li><li><a href="/mod/car-parking-multiplayer-2/">Car Parking Multiplayer 2</a></li><li><a href="/mod/global-truck-online/">Global Truck Online</a></li><li><a href="/mod/truckers-brasil-online/">Truckers Brasil Online</a></li><li><a href="/mod/rally-fury/">Rally Fury</a></li><li><a href="/mod/bus-simulator-world/">Bus Simulator World</a></li><li><a href="/mod/fr-legends/">FR Legends</a></li><li><a href="/mod/carx-drift-racing-3/">CarX Drift Racing 3</a></li><li><a href="/mod/bus-simulator-2023/">Bus Simulator 2023</a></li><li><a href="/mod/hill-climb-racing/">Hill Climb Racing</a></li><li><a href="/mod/universal-truck-simulator/">Universal Truck Simulator</a></li><li><a href="/mod/grand-truck-simulator-2/">Grand Truck Simulator 2</a></li><li><a href="/mod/truck-simulator-indonesia/">Truck Simulator Indonesia</a></li><li><a href="/mod/world-bus-driving-simulator/">World Bus Driving Simulator</a></li><li><a href="/mod/world-truck-driving-simulator/">World Truck Driving Simulator</a></li><li><a href="/mod/bus-simulator-india/">Bus Simulator India</a></li><li><a href="/mod/drivers-jobs-online-simulator/">DRIVERS JOBS ONLINE SIMULATOR</a></li><li><a href="/mod/off-the-road/">Off The Road</a></li><li><a href="/mod/hungry-shark-world/">Hungry Shark World</a></li></ul></details></nav>
 <!--/JD-SEO-LINKS-->
 <script type="application/ld+json" id="jd-seo-ld">{"@context": "https://schema.org", "@graph": [{"@type": "WebPage", "@id": "https://joeldroidmods.com/mod/bus-simulator-indonesia/", "url": "https://joeldroidmods.com/mod/bus-simulator-indonesia/", "name": "Bus Simulator Indonesia MOD APK (Unlimited Money & Fuel)", "description": "Download Bus Simulator Indonesia MOD APK v4.7.1 for Android with Unlimited Money & Fuel. File size 1.35 GB. Free and updated.", "inLanguage": "en", "primaryImageOfPage": {"@type": "ImageObject", "url": "https://i.postimg.cc/NjPT7mW7/Screenshot-20260512-202717-com-maleo-bussimulatorid-Unity-Player-Activity.jpg"}, "dateModified": "2026-11-22"}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://joeldroidmods.com/"}, {"@type": "ListItem", "position": 2, "name": "Bus Simulator Indonesia MOD APK", "item": "https://joeldroidmods.com/mod/bus-simulator-indonesia/"}]}]}</script></body>
 
