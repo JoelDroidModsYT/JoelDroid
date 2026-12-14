@@ -6890,6 +6890,8 @@ window.__JD_EP=window.__JD_EP||0;
   };
   var calls=[], tripped=false;
   function trip(why){
+    /* DESACTIVADO: el traductor nuevo (JDI18N) ya no entra en bucles; este respaldo te devolvía a Español sin motivo. */
+    return;
     if(tripped) return; tripped=true;
     try{ console.warn('[JD idioma] Bucle detectado ('+why+'). Se vuelve a Español.'); }catch(e){}
     try{ sessionStorage.setItem('jd_lang_lock','1'); localStorage.setItem('selectedLang','es'); }catch(e){}
