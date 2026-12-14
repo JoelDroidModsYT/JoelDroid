@@ -25,12 +25,19 @@ const writeJSON = (f, o) => { fs.mkdirSync(path.dirname(path.join(ROOT, f)), { r
 /* ── 1. textos de los juegos ── */
 async function loadGames() {
   if (process.env.GAMES_FILE) return JSON.parse(fs.readFileSync(process.env.GAMES_FILE, 'utf8')).games || [];
-  const r = await fetch(`https://api.github.com/gists/${GIST_ID}`, { headers: { 'User-Agent': 'jd-translator', ...(process.env.GITHUB_TOKEN ? { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` } : {}) } });
-  if (!r.ok) throw new Error('Gist HTTP ' + r.status);
-  const j = await r.json(); const f = j.files && j.files['games.json'];
-  if (!f) throw new Error('games.json no está en el Gist');
-  const raw = f.truncated ? await (await fetch(f.raw_url)).text() : f.content;
-  const d = JSON.parse(raw); return Array.isArray(d) ? d : (d.games || []);
+  const urls = [
+    `https://gist.githubusercontent.com/JoelDroidModsYT/${GIST_ID}/raw/games.json?t=${Date.now()}`,
+    `https://gist.githubusercontent.com/${GIST_ID}/raw/games.json?t=${Date.now()}`
+  ];
+  let last = 'sin intentos';
+  for (const u of urls) {
+    try {
+      const r = await fetch(u, { headers: { 'User-Agent': 'jd-translator' } });
+      if (!r.ok) { last = 'Gist HTTP ' + r.status; continue; }
+      const d = JSON.parse(await r.text()); return Array.isArray(d) ? d : (d.games || []);
+    } catch (e) { last = e.message; }
+  }
+  throw new Error(last);
 }
 function gameStrings(games) {
   const out = new Set(); const names = new Set();
