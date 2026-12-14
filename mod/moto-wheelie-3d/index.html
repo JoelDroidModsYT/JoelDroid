@@ -288,6 +288,8 @@ if(typeof window!=='undefined')window.__TAILWIND_SUPPRESS_CDN_WARNING=true;
      Evita el "flash" de texto en español para usuarios no hispanos.
      Se ejecuta INLINE en el <head>, antes de que el DOM sea visible.
      ════════════════════════════════════════════════════════════════ -->
+<link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+<link rel="preconnect" href="https://gist.githubusercontent.com" crossorigin>
 <script>
 (function _jdPreLang(){
   /* Idioma decidido UNA vez, antes de pintar nada. Si no es español, se precarga su diccionario
@@ -866,11 +868,36 @@ var SYNC_CONFIG = { pollMs:3000,
       return o;
     });
   }
-  function viaFirestore(rev){
-    return fetchList().then(function(list){
-      if(!list||!list.length) throw new Error('vacío');
-      apply(list,'server',rev||0);
-    });
+  /* Solo los juegos modificados desde la última visita (1–3 documentos, casi instantáneo),
+     en vez de bajar los ~50 juegos con sus iconos (varios MB). */
+  function fetchDelta(sinceMs){
+    var iso=new Date(sinceMs).toISOString();
+    var body={structuredQuery:{from:[{collectionId:'mods'}],
+      select:{fields:MASK.map(function(f){ return {fieldPath:f}; })},
+      where:{fieldFilter:{field:{fieldPath:'updatedAt'},op:'GREATER_THAN',value:{timestampValue:iso}}}}};
+    var ctl=(typeof AbortController!=='undefined')?new AbortController():null;
+    var to=setTimeout(function(){ try{ ctl&&ctl.abort(); }catch(e){} },8000);
+    return fetch(FS_BASE+':runQuery?key='+API_KEY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:ctl?ctl.signal:undefined})
+      .then(function(r){ clearTimeout(to); if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
+      .then(function(a){ return (a||[]).filter(function(x){ return x&&x.document; }).map(function(x){ return norm(_doc(x.document)); }); });
+  }
+  function viaFirestore(rev,count){
+    var base=window.__JD_STATIC_GAMES;
+    function full(){
+      return fetchList().then(function(list){
+        if(!list||!list.length) throw new Error('vacío');
+        apply(list,'server',rev||0);
+      });
+    }
+    if(!(base&&base.length&&state.rev>0)) return full();
+    return fetchDelta(state.rev-600000).then(function(ch){
+      if(!ch.length) return full();                         /* cambió algo que no se puede ubicar → lista completa */
+      var map={}; base.forEach(function(g){ map[String(g.id)]=g; });
+      ch.forEach(function(g){ map[String(g.id)]=g; });
+      var merged=Object.keys(map).map(function(k){ return map[k]; });
+      if(count&&merged.length>count) return full();         /* se eliminó algún juego */
+      apply(merged,'server',rev||0);
+    }).catch(function(){ return full(); });
   }
   function gistInSync(cat){
     var rev=_num(cat&&cat.rev), gat=_num(cat&&cat.gistAt), grev=String((cat&&cat.gistRev)||'');
@@ -882,9 +909,9 @@ var SYNC_CONFIG = { pollMs:3000,
     if(gistInSync(cat)){
       state.gistRev=grev;
       return loadGist(grev).then(function(l){ apply(l,'gist-live',rev); })
-        .catch(function(){ return viaFirestore(rev); });
+        .catch(function(){ return viaFirestore(rev,_num(cat&&cat.count)); });
     }
-    return viaFirestore(rev);
+    return viaFirestore(rev,_num(cat&&cat.count));
   }
 
   var booting=null;
@@ -1430,6 +1457,26 @@ var SYNC_CONFIG = { pollMs:3000,
           </span>
           <span class="jd-comm-tx"><b>Comunidad Telegram - JoelDroid Mods</b><span>Únete al canal oficial</span></span>
         </a>
+      </div>
+    </div>
+
+<div class="jd-guide" id="jd-guia" aria-label="Guía rápida">
+      <style>
+        .jd-guide{margin:18px 0 6px;padding:16px 14px;border-radius:20px;border:1px solid rgba(59,130,246,.3);background:rgba(59,130,246,.05)}
+        .jd-guide-k{font-size:9px;font-weight:900;letter-spacing:.18em;text-transform:uppercase;color:#3b82f6;margin-bottom:4px}
+        .jd-guide-t{font-size:14px;font-weight:900;margin:0 0 12px;line-height:1.25}
+        .jd-guide-g{display:grid;gap:10px}
+        .jd-guide-c{display:flex;gap:12px;align-items:flex-start;padding:12px;border-radius:14px;border:1px solid rgba(59,130,246,.25);background:rgba(127,127,127,.06)}
+        .jd-guide-n{flex:0 0 28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:900;color:#fff;background:linear-gradient(135deg,#2563eb,#06b6d4)}
+        .jd-guide-c b{display:block;font-size:12.5px;font-weight:900;margin-bottom:3px}
+        .jd-guide-c span{display:block;font-size:11px;line-height:1.5;opacity:.78}
+      </style>
+      <div class="jd-guide-k">Guía rápida</div>
+      <h4 class="jd-guide-t">Descarga e instala sin complicaciones</h4>
+      <div class="jd-guide-g">
+        <div class="jd-guide-c"><div class="jd-guide-n">1</div><div><b>Cómo descargar</b><span>Toca el botón de descarga de arriba, espera unos segundos a que termine la verificación y se abrirá el enlace del archivo.</span></div></div>
+        <div class="jd-guide-c"><div class="jd-guide-n">2</div><div><b>Cómo instalar</b><span>Abre el archivo descargado y toca Instalar. Si Android lo pide, permite instalar desde este origen. Si ya tienes el juego de Play Store, desinstálalo antes.</span></div></div>
+        <div class="jd-guide-c"><div class="jd-guide-n">✓</div><div><b>Descarga verificada</b><span>Revisamos cada archivo antes de publicarlo. Descarga siempre desde este sitio y nunca desde enlaces de terceros.</span></div></div>
       </div>
     </div>
 
@@ -6902,7 +6949,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <script>/* lista de paginas /mod/ ya publicadas (para que el boton Compartir use el enlace nuevo solo si existe) */
 setTimeout(function(){try{fetch('/mod/slugs.json',{cache:'no-cache'}).then(function(r){return r.ok?r.json():[];}).then(function(a){var m={};(a||[]).forEach(function(x){m[x]=1;});window.__JD_MODSET=m;}).catch(function(){});}catch(e){}},2500);</script>
 <!--JD-SEO-LINKS-->
-<nav id="jd-seo-links" lang="en" aria-label="Android MOD APK games"><details><summary>Browse all 37 Android MOD APK games</summary><ul><li><a href="/mod/american-farming-2/">American Farming 2</a></li><li><a href="/mod/elite-auto-brasil/">Elite Auto Brasil</a></li><li><a href="/mod/car-parking-multiplayer/">Car Parking Multiplayer</a></li><li><a href="/mod/bus-masters-india/">Bus Masters India</a></li><li><a href="/mod/truck-simulator-evo-drive-usa/">Truck Simulator EVO: Drive USA</a></li><li><a href="/mod/truck-simulator-pro-usa/">Truck Simulator PRO USA</a></li><li><a href="/mod/car-simulator-2/">Car Simulator 2</a></li><li><a href="/mod/projeto-grau-2/">Projeto Grau 2</a></li><li><a href="/mod/truckers-of-europe-3/">Truckers of Europe 3</a></li><li><a href="/mod/truck-simulator-big-rigs/">Truck Simulator Big Rigs</a></li><li><a href="/mod/truck-simulator-legends-usa/">Truck Simulator Legends Usa</a></li><li><a href="/mod/bus-simulator-ultimate/">Bus Simulator Ultimate</a></li><li><a href="/mod/off-the-road-2/">Off The Road 2</a></li><li><a href="/mod/truck-simulator-ultimate/">Truck Simulator : Ultimate</a></li><li><a href="/mod/bus-simulator-indonesia/">Bus Simulator Indonesia</a></li><li><a href="/mod/bus-simulator-coach-master/">Bus Simulator : Coach Master</a></li><li><a href="/mod/farming-simulator-26/">Farming Simulator 26</a></li><li><a href="/mod/subway-surfers/">Subway Surfers</a></li><li><a href="/mod/moto-wheelie-3d/">Moto Wheelie 3D</a></li><li><a href="/mod/car-parking-multiplayer-2/">Car Parking Multiplayer 2</a></li><li><a href="/mod/global-truck-online/">Global Truck Online</a></li><li><a href="/mod/truckers-brasil-online/">Truckers Brasil Online</a></li><li><a href="/mod/rally-fury/">Rally Fury</a></li><li><a href="/mod/bus-simulator-world/">Bus Simulator World</a></li><li><a href="/mod/fr-legends/">FR Legends</a></li><li><a href="/mod/carx-drift-racing-3/">CarX Drift Racing 3</a></li><li><a href="/mod/bus-simulator-2023/">Bus Simulator 2023</a></li><li><a href="/mod/hill-climb-racing/">Hill Climb Racing</a></li><li><a href="/mod/universal-truck-simulator/">Universal Truck Simulator</a></li><li><a href="/mod/grand-truck-simulator-2/">Grand Truck Simulator 2</a></li><li><a href="/mod/truck-simulator-indonesia/">Truck Simulator Indonesia</a></li><li><a href="/mod/world-bus-driving-simulator/">World Bus Driving Simulator</a></li><li><a href="/mod/world-truck-driving-simulator/">World Truck Driving Simulator</a></li><li><a href="/mod/bus-simulator-india/">Bus Simulator India</a></li><li><a href="/mod/drivers-jobs-online-simulator/">DRIVERS JOBS ONLINE SIMULATOR</a></li><li><a href="/mod/off-the-road/">Off The Road</a></li><li><a href="/mod/hungry-shark-world/">Hungry Shark World</a></li></ul></details></nav>
+<nav id="jd-seo-links" lang="en" aria-label="Android MOD APK games"><details><summary>Browse all 37 Android MOD APK games</summary><ul><li><a href="/mod/truckers-brasil-online/">Truckers Brasil Online</a></li><li><a href="/mod/bus-simulator-india/">Bus Simulator India</a></li><li><a href="/mod/american-farming-2/">American Farming 2</a></li><li><a href="/mod/elite-auto-brasil/">Elite Auto Brasil</a></li><li><a href="/mod/car-parking-multiplayer/">Car Parking Multiplayer</a></li><li><a href="/mod/bus-masters-india/">Bus Masters India</a></li><li><a href="/mod/truck-simulator-evo-drive-usa/">Truck Simulator EVO: Drive USA</a></li><li><a href="/mod/truck-simulator-pro-usa/">Truck Simulator PRO USA</a></li><li><a href="/mod/car-simulator-2/">Car Simulator 2</a></li><li><a href="/mod/projeto-grau-2/">Projeto Grau 2</a></li><li><a href="/mod/truckers-of-europe-3/">Truckers of Europe 3</a></li><li><a href="/mod/truck-simulator-big-rigs/">Truck Simulator Big Rigs</a></li><li><a href="/mod/truck-simulator-legends-usa/">Truck Simulator Legends Usa</a></li><li><a href="/mod/bus-simulator-ultimate/">Bus Simulator Ultimate</a></li><li><a href="/mod/off-the-road-2/">Off The Road 2</a></li><li><a href="/mod/truck-simulator-ultimate/">Truck Simulator : Ultimate</a></li><li><a href="/mod/bus-simulator-indonesia/">Bus Simulator Indonesia</a></li><li><a href="/mod/bus-simulator-coach-master/">Bus Simulator : Coach Master</a></li><li><a href="/mod/farming-simulator-26/">Farming Simulator 26</a></li><li><a href="/mod/subway-surfers/">Subway Surfers</a></li><li><a href="/mod/moto-wheelie-3d/">Moto Wheelie 3D</a></li><li><a href="/mod/car-parking-multiplayer-2/">Car Parking Multiplayer 2</a></li><li><a href="/mod/global-truck-online/">Global Truck Online</a></li><li><a href="/mod/rally-fury/">Rally Fury</a></li><li><a href="/mod/bus-simulator-world/">Bus Simulator World</a></li><li><a href="/mod/fr-legends/">FR Legends</a></li><li><a href="/mod/carx-drift-racing-3/">CarX Drift Racing 3</a></li><li><a href="/mod/bus-simulator-2023/">Bus Simulator 2023</a></li><li><a href="/mod/hill-climb-racing/">Hill Climb Racing</a></li><li><a href="/mod/universal-truck-simulator/">Universal Truck Simulator</a></li><li><a href="/mod/grand-truck-simulator-2/">Grand Truck Simulator 2</a></li><li><a href="/mod/truck-simulator-indonesia/">Truck Simulator Indonesia</a></li><li><a href="/mod/world-bus-driving-simulator/">World Bus Driving Simulator</a></li><li><a href="/mod/world-truck-driving-simulator/">World Truck Driving Simulator</a></li><li><a href="/mod/drivers-jobs-online-simulator/">DRIVERS JOBS ONLINE SIMULATOR</a></li><li><a href="/mod/off-the-road/">Off The Road</a></li><li><a href="/mod/hungry-shark-world/">Hungry Shark World</a></li></ul></details></nav>
 <!--/JD-SEO-LINKS-->
 <script type="application/ld+json" id="jd-seo-ld">{"@context": "https://schema.org", "@graph": [{"@type": "WebPage", "@id": "https://joeldroidmods.com/mod/moto-wheelie-3d/", "url": "https://joeldroidmods.com/mod/moto-wheelie-3d/", "name": "Moto Wheelie 3D MOD APK v0.123 (Unlimited Money & No Ads)", "description": "Download Moto Wheelie 3D MOD APK v0.123 for Android with Unlimited Money & No Ads. File size 112 MB. Free and updated.", "inLanguage": "en", "primaryImageOfPage": {"@type": "ImageObject", "url": "https://i.postimg.cc/FKKtM9cK/Screenshot-20260610-083052-com-netfreegames-mw3d-Unity-Player-Activity.jpg"}, "dateModified": "2026-11-09"}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://joeldroidmods.com/"}, {"@type": "ListItem", "position": 2, "name": "Moto Wheelie 3D MOD APK", "item": "https://joeldroidmods.com/mod/moto-wheelie-3d/"}]}]}</script></body>
 
