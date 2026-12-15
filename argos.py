@@ -1,36 +1,43 @@
-"""Traductor 100% gratuito y sin límites (Argos Translate, corre dentro de GitHub Actions).
-Entrada : work.json  -> {"names":[...], "items": {"pt":["texto es",...], "id":[...]}}
-Salida  : out.json   -> {"pt":["traducción" | null, ...], ...}
-es -> en se calcula una sola vez y luego en -> idioma (Argos usa inglés como puente).
-Los {marcadores} y los nombres de juegos se protegen con fichas; si una ficha se pierde,
-esa traducción se descarta (null) y el sitio muestra el texto original en vez de algo roto."""
-import json, re, sys
+"""Traductor 100% gratuito (Argos Translate) que corre dentro de GitHub Actions.
+Uso: argos.py work.json out.json DEADLINE_EPOCH CACHE_ES_EN.json
+work.json = {"names":[...], "lang":"pt", "items":["texto es", ...]}  ->  out.json = ["traducción"|null, ...]
+es -> en (puente) y luego en -> idioma. Los {marcadores} y nombres de juegos se protegen con fichas;
+si una ficha se pierde, esa traducción se descarta (null) y el sitio muestra el original.
+Si no hay modelo para el idioma, devuelve todo null (no rompe nada). Respeta el tiempo límite."""
+import json, re, sys, time, os
 import argostranslate.package as pkg
 import argostranslate.translate as tr
 
 work = json.load(open(sys.argv[1], encoding='utf-8'))
+deadline = float(sys.argv[3]); cache_path = sys.argv[4]
 names = sorted([n for n in work.get('names', []) if len(n) > 2], key=len, reverse=True)
-CODE = {'zh-CN': 'zh', 'en': 'en'}
+lang = work['lang']; items = work['items']
+code = {'zh-CN': 'zh'}.get(lang, lang)
 
-def need(a, b):
+def have(a, b):
     for l in tr.get_installed_languages():
         if l.code == a:
             for t in l.translations_from:
-                if t.to_lang.code == b:
-                    return
-    pkg.update_package_index()
-    for p in pkg.get_available_packages():
-        if p.from_code == a and p.to_code == b:
-            pkg.install_from_path(p.download()); return
-    raise RuntimeError(f'sin modelo {a}->{b}')
+                if t.to_lang.code == b: return True
+    return False
+
+def need(a, b):
+    if have(a, b): return True
+    try:
+        pkg.update_package_index()
+        for p in pkg.get_available_packages():
+            if p.from_code == a and p.to_code == b:
+                pkg.install_from_path(p.download()); return have(a, b)
+    except Exception as e:
+        print('modelo', a, b, 'error', e, flush=True)
+    return False
 
 def protect(s):
     toks = []
     def keep(m):
         toks.append(m.group(0)); return f'ZQX{len(toks)-1}QZ'
     s = re.sub(r'\{[a-zA-Z]+\}', keep, s)
-    for n in names:
-        s = re.sub(re.escape(n), keep, s)
+    for n in names: s = re.sub(re.escape(n), keep, s)
     return s, toks
 
 def restore(s, toks):
@@ -40,28 +47,28 @@ def restore(s, toks):
         s = pat.sub(lambda m: t, s)
     return None if re.search(r'ZQX\d', s) else s
 
-def run(text, a, b):
-    return tr.translate(text, a, b)
+try: cache = json.load(open(cache_path, encoding='utf-8'))
+except Exception: cache = {}
 
-need('es', 'en')
-uniq = sorted({s for arr in work['items'].values() for s in arr})
-prot = {s: protect(s) for s in uniq}
-en = {}
-for i, s in enumerate(uniq):
-    en[s] = run(prot[s][0], 'es', 'en')
-    if i % 50 == 0: print(f'es->en {i}/{len(uniq)}', flush=True)
+res = [None] * len(items)
+if not need('es', 'en'):
+    print('sin modelo es->en'); json.dump(res, open(sys.argv[2], 'w', encoding='utf-8')); sys.exit(0)
+if code != 'en' and not need('en', code):
+    print(f'AVISO: Argos no tiene modelo para "{lang}"; se queda en español'); json.dump(res, open(sys.argv[2], 'w', encoding='utf-8')); sys.exit(0)
 
-out = {}
-for lang, arr in work['items'].items():
-    code = CODE.get(lang, lang)
-    if code != 'en': need('en', code)
-    res = []
-    for s in arr:
-        try:
-            t = en[s] if code == 'en' else run(en[s], 'en', code)
-            res.append(restore(t, prot[s][1]))
-        except Exception as e:
-            res.append(None)
-    out[lang] = res
-    print(f'{lang}: {sum(1 for x in res if x)}/{len(res)} ok', flush=True)
-json.dump(out, open(sys.argv[2], 'w', encoding='utf-8'), ensure_ascii=False)
+for i, s in enumerate(items):
+    if time.time() > deadline: print('tiempo agotado, el resto queda para la próxima ejecución'); break
+    try:
+        p, toks = protect(s)
+        if s not in cache:
+            cache[s] = tr.translate(p, 'es', 'en')
+        t = cache[s] if code == 'en' else tr.translate(cache[s], 'en', code)
+        res[i] = restore(t, toks) if code != 'en' else restore(t, toks)
+    except Exception as e:
+        res[i] = None
+    if i % 25 == 0:
+        print(f'{lang} {i}/{len(items)}', flush=True)
+        json.dump(cache, open(cache_path, 'w', encoding='utf-8'))
+json.dump(cache, open(cache_path, 'w', encoding='utf-8'))
+json.dump(res, open(sys.argv[2], 'w', encoding='utf-8'), ensure_ascii=False)
+print(f'{lang}: {sum(1 for x in res if x)}/{len(items)} ok')
