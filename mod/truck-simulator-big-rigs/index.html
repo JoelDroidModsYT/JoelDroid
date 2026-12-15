@@ -394,8 +394,45 @@ var SYNC_CONFIG = { pollMs:3000,
 
 
 <script src="/jd-i18n.js?v=2026.12.12-i18n-4"></script>
-<link rel="stylesheet" href="joeldroid.css?v=2026.12.10-noespacio-1">
-<link rel="stylesheet" href="jd-tailwind.css?v=2026.12.10-tags-1">
+<script>
+/* ══ JD CSS-GUARD v1 — el diseño NUNCA debe quedar "solo texto" ══
+   Si una hoja de estilos falla (red móvil inestable, CDN con un 404 en caché mientras se publica una versión),
+   se reintenta sola con otra dirección; si aun así no carga, se recarga la página UNA sola vez. */
+(function(){
+  var tries={}, bad=0;
+  function ok(l){ try{ return !!(l.sheet&&l.sheet.cssRules&&l.sheet.cssRules.length>0); }catch(e){ return true; } }
+  function retry(l){
+    var h=(l.getAttribute('href')||'').split('?')[0]; if(!h||l.getAttribute('data-jd-done')) return;
+    var n=tries[h]=(tries[h]||0)+1; l.setAttribute('data-jd-done','1');
+    if(n>3){ bad++; return; }
+    var nl=document.createElement('link'); nl.rel='stylesheet'; nl.href=h+'?r='+Date.now().toString(36)+n; nl.setAttribute('data-jd-css','1');
+    nl.onerror=function(){ setTimeout(function(){ retry(nl); },700*n); };
+    nl.onload=function(){ if(!ok(nl)) retry(nl); };
+    (l.parentNode||document.head).appendChild(nl);
+  }
+  window.__jdCssErr=function(l){ setTimeout(function(){ retry(l); },300); };
+  function scan(){ var ls=document.querySelectorAll('link[data-jd-css]'); for(var i=0;i<ls.length;i++){ if(!ok(ls[i])) retry(ls[i]); } }
+  window.addEventListener('load',function(){ setTimeout(scan,600); setTimeout(scan,3500);
+    setTimeout(function(){
+      var ls=document.querySelectorAll('link[data-jd-css]'), miss=0;
+      for(var i=0;i<ls.length;i++){ if(!ok(ls[i])) miss++; }
+      if(miss&&bad){ try{ if(!sessionStorage.getItem('jd_css_reload')){ sessionStorage.setItem('jd_css_reload','1'); location.reload(); } }catch(e){} }
+    },9000);
+  });
+  /* Modo ligero: celulares de gama baja / ahorro de datos → sin desenfoques ni brillos animados (menos lag) */
+  try{
+    var n=navigator, low=(n.hardwareConcurrency&&n.hardwareConcurrency<=4)||(n.deviceMemory&&n.deviceMemory<=4)||(n.connection&&n.connection.saveData);
+    if(low) document.documentElement.classList.add('jd-lite');
+  }catch(e){}
+})();
+</script>
+<style>
+html.jd-lite *,html.jd-lite *::before,html.jd-lite *::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.jd-lite .btn-dl-card::before,html.jd-lite .mod-tag::after,html.jd-lite .bg-shape{animation:none!important}
+html.jd-lite .jd-card{box-shadow:none!important}
+</style>
+<link rel="stylesheet" href="/joeldroid.css?v=2026.12.10-noespacio-1" data-jd-css="1" onerror="__jdCssErr(this)">
+<link rel="stylesheet" href="/jd-tailwind.css?v=2026.12.10-tags-1" data-jd-css="1" onerror="__jdCssErr(this)">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&amp;family=Sora:wght@600;700;800&amp;display=swap" media="print" onload="this.media='all'">
 </head>
 <body class="no-scrollbar">
@@ -4873,9 +4910,9 @@ var _SCENE_MAX=(function(){
   var ua=navigator.userAgent;
   var isMobile=/Android|iPhone|iPad/i.test(ua);
   // Gama baja: pocas partículas
-  if(isMobile&&navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4)return 30;
-  if(isMobile)return 50;
-  return 90; // Desktop/laptop
+  if(document.documentElement.classList.contains('jd-lite'))return 12;
+  if(isMobile)return 24;
+  return 60; // Desktop/laptop
 })();
 
 // Temporizadores de escena rastreados: antes, cada re-aplicación dejaba intervalos
