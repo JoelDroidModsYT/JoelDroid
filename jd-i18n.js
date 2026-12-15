@@ -30,7 +30,7 @@
   /* ── diccionarios ── */
   var DICT={}, READY={}, WAIT=[], LOADING={};
   function fetchJSON(u){
-    return fetch(u).then(function(r){ return r.ok?r.json():{}; }).catch(function(){ return {}; });
+    return fetch(u,{cache:'no-cache'}).then(function(r){ return r.ok?r.json():{}; }).catch(function(){ return {}; });
   }
   function merge(l,a,b){
     var d=DICT[l]||(DICT[l]={}), k;
