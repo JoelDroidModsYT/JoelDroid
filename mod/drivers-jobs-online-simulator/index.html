@@ -327,7 +327,7 @@ if(typeof window!=='undefined')window.__TAILWIND_SUPPRESS_CDN_WARNING=true;
       var h=document.documentElement; h.classList.add('jd-i18n-wait');
       var st=document.createElement('style'); st.textContent='html.jd-i18n-wait body{opacity:0!important}'; document.head.appendChild(st);
       window.__jdI18nOff=function(){ try{ h.classList.remove('jd-i18n-wait'); }catch(e){} };
-      setTimeout(window.__jdI18nOff,1500);
+      setTimeout(window.__jdI18nOff,700);
       var gp=function(u){ return fetch(u,{cache:'no-cache'}).then(function(r){ return r.ok?r.json():{}; }).catch(function(){ return {}; }); };
       window.__JD_DICT_P={lang:l,p:Promise.all([gp('/i18n/ui/'+l+'.json'),gp('/i18n/games/'+l+'.json')])};
     }
@@ -795,9 +795,10 @@ html.jd-lite .jd-card{box-shadow:none!important}
         var ps={}; (prev||[]).forEach(function(g){ if(g.screenshots&&g.screenshots.length) ps[String(g.id)]=g.screenshots; });
         sorted.forEach(function(g){ if(!g.screenshots&&ps[String(g.id)]) g.screenshots=ps[String(g.id)]; });
       }catch(e){}
-      if(src==='server'){ state.serverDone=true; if(rev) state.rev=rev; }
+      if(src==='server'||src==='gist-live'){ state.serverDone=true; if(rev) state.rev=rev; }
       state.applied=true;
       var fp=fingerprint(sorted);
+      if(src==='gist'){ if(fp!==state.lastFp) state.exact=false; } else state.exact=true;
       window.__JD_STATIC_GAMES=sorted;
       if(typeof siteState!=='undefined') siteState.gamesList=sorted;
       if(src!=='cache') saveCache(sorted, rev);
@@ -869,7 +870,7 @@ html.jd-lite .jd-card{box-shadow:none!important}
   /* rev = revisión exacta del Gist (sha). Sin rev → última versión con anti-caché por minuto */
   function loadGist(rev){
     var url = rev ? (GIST_BASE+encodeURIComponent(rev)+'/games.json')
-                  : (GIST_URL+'?v='+Math.floor(Date.now()/60000));
+                  : (GIST_URL+'?v='+Math.floor(Date.now()/15000));
     return fetchJSON(url, 15000).then(function(d){
       var g=Array.isArray(d)?d:((d&&d.games)||[]);
       if(!g.length) throw new Error('gist vacío');
@@ -914,7 +915,7 @@ html.jd-lite .jd-card{box-shadow:none!important}
      La caché se pinta al instante y el cambio se aplica sin parpadeo.
      ══════════════════════════════════════════════════════════════════ */
   function fetchCatalog(){
-    return fetchJSON(FS_BASE+'/siteConfig/catalog?key='+API_KEY,7000).then(function(d){
+    return fetchJSON(FS_BASE+'/siteConfig/catalog?key='+API_KEY,5000).then(function(d){
       var f=(d&&d.fields)||{}, o={};
       Object.keys(f).forEach(function(k){ o[k]=_val(f[k]); });
       return o;
@@ -933,16 +934,17 @@ html.jd-lite .jd-card{box-shadow:none!important}
       .then(function(r){ clearTimeout(to); if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
       .then(function(a){ return (a||[]).filter(function(x){ return x&&x.document; }).map(function(x){ return norm(_doc(x.document)); }); });
   }
-  function viaFirestore(rev,count){
+  function viaFirestore(rev,count,sinceBase){
     var base=window.__JD_STATIC_GAMES;
+    var since=_num(sinceBase)||state.rev;
     function full(){
       return fetchList().then(function(list){
         if(!list||!list.length) throw new Error('vacío');
         apply(list,'server',rev||0);
       });
     }
-    if(!(base&&base.length&&state.rev>0)) return full();
-    return fetchDelta(state.rev-600000).then(function(ch){
+    if(!(base&&base.length&&since>0)) return full();
+    return fetchDelta(since-600000).then(function(ch){
       if(!ch.length) return full();                         /* cambió algo que no se puede ubicar → lista completa */
       var map={}; base.forEach(function(g){ map[String(g.id)]=g; });
       ch.forEach(function(g){ map[String(g.id)]=g; });
@@ -956,25 +958,30 @@ html.jd-lite .jd-card{box-shadow:none!important}
     return !!(grev&&gat&&rev&&(rev-gat)<=6000);
   }
   function reconcile(cat){
-    var rev=_num(cat&&cat.rev), grev=String((cat&&cat.gistRev)||'');
+    var rev=_num(cat&&cat.rev), grev=String((cat&&cat.gistRev)||''), gat=_num(cat&&cat.gistAt), cnt=_num(cat&&cat.count);
     if(rev&&rev===state.rev&&state.applied&&hasCards()) return Promise.resolve('same');
+    /* lo que se ve ya es EXACTAMENTE la revisión actual del Gist → no hay nada que descargar */
+    if(grev&&grev===state.gistRev&&state.exact&&state.applied&&hasCards()&&gistInSync(cat)) return Promise.resolve('same-gist');
     if(gistInSync(cat)){
       state.gistRev=grev;
       return loadGist(grev).then(function(l){ apply(l,'gist-live',rev); })
-        .catch(function(){ return viaFirestore(rev,_num(cat&&cat.count)); });
+        .catch(function(){ return viaFirestore(rev,cnt,gat); });
     }
-    return viaFirestore(rev,_num(cat&&cat.count));
+    /* el Gist quedó atrás (el panel no pudo subirlo): solo se piden a Firestore los juegos cambiados */
+    return viaFirestore(rev,cnt,gat);
   }
 
   var booting=null;
   function bootLoad(manual){
     if(booting) return booting;
     state.lastSyncAt=Date.now();
-    /* visitante SIN caché: el Gist se pide en paralelo para pintar cuanto antes */
-    if(!state.applied){ loadGist('').then(function(l){ if(!state.serverDone) apply(l,'gist',0); }).catch(function(){}); }
-    booting = fetchCatalog().then(reconcile, function(){
+    /* ══ GIST PRIMERO ══ games.json del Gist se pide YA, en paralelo, sin esperar a Firebase ni a los anuncios.
+       Es la vía rápida (CDN de GitHub). Firebase solo aporta el aviso de "hay revisión nueva" y es respaldo. */
+    var gp=loadGist('').then(function(l){ apply(l,'gist',0); return true; }, function(){ return false; });
+    var cp=fetchCatalog();
+    booting = cp.then(function(cat){ return reconcile(cat); }, function(){
       /* Firestore sin respuesta (cuota/red): el Gist es la única fuente */
-      return loadGist('').then(function(l){ apply(l,'gist',0); });
+      return gp.then(function(ok){ if(ok) return; return loadGist('').then(function(l){ apply(l,'gist',0); }); });
     }).catch(function(){
       if(state.applied||hasCards()) return;
       showLoadError();
@@ -1011,7 +1018,7 @@ html.jd-lite .jd-card{box-shadow:none!important}
   /* Hidrata UNA ficha: capturas desde Firestore (1 lectura); si falla, desde screens.json del Gist */
   var hydrating={}, screensP=null;
   function gistScreens(){
-    if(!screensP) screensP=fetchJSON(GIST_BASE+'screens.json?v='+Math.floor(Date.now()/600000),15000).catch(function(){ screensP=null; return {}; });
+    if(!screensP) screensP=fetchJSON(GIST_BASE+'screens.json?v='+Math.floor(Date.now()/60000),15000).catch(function(){ screensP=null; return {}; });
     return screensP;
   }
   window.jdHydrateGame=function(id, cb){
@@ -1027,20 +1034,24 @@ html.jd-lite .jd-card{box-shadow:none!important}
       (hydrating[id]||[]).forEach(function(f){ try{ f&&f(cur||full||null); }catch(e){} });
       delete hydrating[id];
     };
-    fetchJSON(FS_BASE+'/mods/'+encodeURIComponent(id)+'?key='+API_KEY,12000)
-      .then(function(d){
-        var raw=_doc(d);
-        done(_arr(raw.screenshots||raw.capturas), norm(raw));
-      }).catch(function(){
-        gistScreens().then(function(m){ done(_arr(m&&m[id]), null); });
-      });
+    /* Gist primero (CDN, instantáneo); Firestore solo si el Gist no trae capturas de este juego */
+    gistScreens().then(function(m){
+      var s=_arr(m&&m[id]);
+      if(s&&s.length){ done(s,null); return; }
+      return fetchJSON(FS_BASE+'/mods/'+encodeURIComponent(id)+'?key='+API_KEY,12000)
+        .then(function(d){ var raw=_doc(d); done(_arr(raw.screenshots||raw.capturas), norm(raw)); });
+    }).catch(function(){
+      fetchJSON(FS_BASE+'/mods/'+encodeURIComponent(id)+'?key='+API_KEY,12000)
+        .then(function(d){ var raw=_doc(d); done(_arr(raw.screenshots||raw.capturas), norm(raw)); })
+        .catch(function(){ done(null,null); });
+    });
   };
 
   /* ── ARRANQUE ───────────────────────────────────────────────────── */
   var cached=readCache();
   var needNet=true;
   if(cached){
-    state.rev=cached.rev||0; state.savedAt=cached.ts||0; state.gistRev=cached.grev||'';
+    state.rev=cached.rev||0; state.savedAt=cached.ts||0; state.gistRev=cached.grev||''; state.exact=!!cached.grev;
     var cg=sortGames(cached.games.map(function(g){ return norm(g); }).filter(function(g){ return !isPlaceholder(g); }));
     if(cg.length){
       /* Siempre se pinta la caché al instante (aunque sea vieja); luego se refresca */
