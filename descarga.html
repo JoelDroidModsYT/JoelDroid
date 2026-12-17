@@ -50,7 +50,7 @@ window.__JD_SKIP='#dl-page-name,#dl-download-final-texto,.dl-reco-name,#dl-copyr
       var h=document.documentElement; h.classList.add('jd-i18n-wait');
       var st=document.createElement('style'); st.textContent='html.jd-i18n-wait body{opacity:0!important}'; document.head.appendChild(st);
       window.__jdI18nOff=function(){ try{ h.classList.remove('jd-i18n-wait'); }catch(e){} };
-      setTimeout(window.__jdI18nOff,1500);
+      setTimeout(window.__jdI18nOff,700);
       var gp=function(u){ return fetch(u,{cache:'no-cache'}).then(function(r){ return r.ok?r.json():{}; }).catch(function(){ return {}; }); };
       window.__JD_DICT_P={lang:l,p:Promise.all([gp('/i18n/ui/'+l+'.json'),gp('/i18n/games/'+l+'.json')])};
     }
