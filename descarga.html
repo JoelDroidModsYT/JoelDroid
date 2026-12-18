@@ -13,57 +13,6 @@
 <!-- Notificaciones push -->
 <script src="https://5gvci.com/act/files/tag.min.js?z=10922349" data-cfasync="false" async></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes"/>
-<script>
-window.__JD_SKIP='#dl-page-name,#dl-download-final-texto,.dl-reco-name,#dl-copyright';
-(function _jdMigrate(){
-  /* MIGRACIÓN DE IDIOMA v4 (se ejecuta una sola vez por dispositivo):
-     quienes ya habían entrado tenían guardado un idioma/caché de versiones viejas (p. ej. 'es' forzado por
-     el antiguo guardián, o traducciones "_t_" viejas). Se limpia SOLO eso y se vuelve a detectar el idioma. */
-  try{
-    var V='4';
-    if(localStorage.getItem('jd_i18n_ver')===V) return;
-    var del=[];
-    for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(k&&(k.indexOf('_t_')===0||k==='selectedLang'||k==='currentLang'||k.indexOf('jd_tr_')===0||k.indexOf('jd_dict')===0)) del.push(k); }
-    del.forEach(function(k){ localStorage.removeItem(k); });
-    try{ sessionStorage.removeItem('jd_lang_lock'); }catch(e){}
-    localStorage.setItem('jd_i18n_ver',V);
-  }catch(e){}
-})();
-(function _jdPreLang(){
-  /* Idioma decidido UNA vez, antes de pintar nada. Si no es español, se precarga su diccionario
-     (/i18n/…) y la página se muestra ya traducida (máx. 1,5 s de espera) → sin saltos de idioma. */
-  try{
-    var SUP=['es','en','pt','de','ru','zh-CN','ja','tr','hi','fr','id','vi','th'], ALIAS={'in':'id'};
-    /* ═══ INTERRUPTOR DE TRADUCCIÓN ═══ pon  false  para APAGAR por completo la traducción (todo en español,
-       sin selector de idiomas, sin esperas). Cambia solo esta palabra, sube el archivo y listo. */
-    var I18N_ON=true;
-    if(!I18N_ON){
-      window.__JD_FORCE_ES=true; document.documentElement.classList.add('jd-i18n-off');
-      var so=document.createElement('style'); so.textContent='html.jd-i18n-off .lang-container,html.jd-i18n-off #lang-menu{display:none!important}'; document.head.appendChild(so);
-    }
-    var l=I18N_ON?localStorage.getItem('selectedLang'):'es';
-    if(!l||SUP.indexOf(l)<0){
-      l='es';
-      var ls=(navigator.languages&&navigator.languages.length)?Array.prototype.slice.call(navigator.languages):[navigator.language||'es'];
-      outer: for(var i=0;i<ls.length;i++){
-        var base=String(ls[i]||'').toLowerCase().split('-')[0];
-        if(base==='zh'){ l='zh-CN'; break; }
-        base=ALIAS[base]||base;
-        for(var j=0;j<SUP.length;j++){ if(SUP[j].toLowerCase().split('-')[0]===base){ l=SUP[j]; break outer; } }
-      }
-    }
-    document.documentElement.lang=l; window.__JD_PRELANG=l;
-    if(l!=='es'){
-      var h=document.documentElement; h.classList.add('jd-i18n-wait');
-      var st=document.createElement('style'); st.textContent='html.jd-i18n-wait body{opacity:0!important}'; document.head.appendChild(st);
-      window.__jdI18nOff=function(){ try{ h.classList.remove('jd-i18n-wait'); }catch(e){} };
-      setTimeout(window.__jdI18nOff,700);
-      var gp=function(u){ return fetch(u,{cache:'no-cache'}).then(function(r){ return r.ok?r.json():{}; }).catch(function(){ return {}; }); };
-      window.__JD_DICT_P={lang:l,p:Promise.all([gp('/i18n/ui/'+l+'.json'),gp('/i18n/games/'+l+'.json')])};
-    }
-  }catch(e){}
-})();
-</script>
 
 <!-- ══ JD FORCE-UPDATE (LIMPIO) — ver nota completa en index.html.
      Mismo JD_BUILD que index.html, sin limpiar sessionStorage y sin
@@ -87,7 +36,7 @@ window.__JD_SKIP='#dl-page-name,#dl-download-final-texto,.dl-reco-name,#dl-copyr
 <meta name="theme-color" content="#007bff">
 
 <!-- CSS propio: se mantiene igual, pero ya no compite con el tag de anuncios -->
-<script src="/jd-i18n.js?v=2026.12.15-i18n-5"></script>
+<script defer src="jd-i18n.js?v=2026.12.10-tags-1"></script>
 <script>
 /* ══ JD CSS-GUARD v1 — el diseño NUNCA debe quedar "solo texto" ══
    Si una hoja de estilos falla (red móvil inestable, CDN con un 404 en caché mientras se publica una versión),
