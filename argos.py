@@ -5,6 +5,8 @@ es -> en (puente) y luego en -> idioma. Los {marcadores} y nombres de juegos se 
 si una ficha se pierde, esa traducción se descarta (null) y el sitio muestra el original.
 Si no hay modelo para el idioma, devuelve todo null (no rompe nada). Respeta el tiempo límite."""
 import json, re, sys, time, os
+# PyTorch 2.6+ bloquea cargar modelos antiguos de Argos/Stanza (separador de frases). Son los modelos oficiales de Argos: se permite.
+os.environ['TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD'] = '1'
 import argostranslate.package as pkg
 import argostranslate.translate as tr
 

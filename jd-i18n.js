@@ -12,6 +12,7 @@
   var SUP=['es','en','pt','de','ru','zh-CN','ja','tr','hi','fr','id','vi','th'];
   var ALIAS={'in':'id','iw':'he','tl':'en','nb':'en'};
   function detect(){
+    if(window.__JD_FORCE_ES) return 'es';
     try{
       var s=localStorage.getItem('selectedLang'); if(s&&SUP.indexOf(s)>=0) return s;
       var ls=(navigator.languages&&navigator.languages.length)?navigator.languages:[navigator.language||'es'];
@@ -148,26 +149,41 @@
       for(var i=0;i<ms.length;i++){
         var m=ms[i];
         if(m.type==='characterData'){ doNode(m.target,skip); }
-        else{ for(var j=0;j<m.addedNodes.length;j++){ var a=m.addedNodes[j]; walkNodes(a,function(n){ doNode(n,skip); }); if(a.nodeType===1) doAttrs(a,skip); } }
+        else{ for(var j=0;j<m.addedNodes.length;j++){ var a=m.addedNodes[j]; if(a.nodeType===1&&/^(SCRIPT|STYLE|LINK|IFRAME|IMG|SVG|CANVAS|VIDEO|META)$/i.test(a.nodeName)) continue; walkNodes(a,function(n){ doNode(n,skip); }); if(a.nodeType===1) doAttrs(a,skip); } }
       }
     });
     obs.observe(root,{childList:true,subtree:true,characterData:true});
     return obs;
   }
 
+  /* El traductor del navegador (barra "Google Translate" de Chrome) NO debe actuar sobre una página que ya
+     traducimos nosotros: dos traductores sobre el mismo texto se pisan, repintan sin parar y compiten con los anuncios. */
+  function lockChrome(l){
+    try{
+      var h=document.documentElement, m=document.querySelector('meta[name="google"][data-jd]');
+      var on=(l!=='es'&&DICT[l]&&Object.keys(DICT[l]).length>20);
+      if(on){
+        h.setAttribute('translate','no'); h.classList.add('notranslate');
+        if(!m){ m=document.createElement('meta'); m.name='google'; m.content='notranslate'; m.setAttribute('data-jd','1'); document.head.appendChild(m); }
+      }else{
+        h.removeAttribute('translate'); h.classList.remove('notranslate'); if(m) m.remove();
+      }
+    }catch(e){}
+  }
   /* Cambiar de idioma (selector manual): carga el diccionario y re-aplica */
   function use(l){
+    if(window.__JD_FORCE_ES) l='es';
     if(SUP.indexOf(l)<0) l='es';
     try{ localStorage.setItem('selectedLang',l); }catch(e){}
     window.__JD_PRELANG=l;
-    return load(l).then(function(){ restore(); try{ document.documentElement.lang=l; }catch(e){} });
+    return load(l).then(function(){ restore(); lockChrome(l); try{ document.documentElement.lang=l; }catch(e){} });
   }
   function reveal(){ try{ if(window.__jdI18nOff) window.__jdI18nOff(); }catch(e){} }
   /* idioma activo desde el principio: cuando el diccionario llega se traduce todo y se muestra la página */
   (function boot(){
     var l=lang(); if(l==='es'){ reveal(); return; }
     load(l).then(function(){
-      var go=function(){ try{ autoDom(document.body,window.__JD_SKIP||''); watch(document.body,window.__JD_SKIP||''); apply(document); }catch(e){} reveal(); };
+      var go=function(){ lockChrome(l); try{ autoDom(document.body,window.__JD_SKIP||''); watch(document.body,window.__JD_SKIP||''); apply(document); }catch(e){} reveal(); };
       if(document.body) go(); else document.addEventListener('DOMContentLoaded',go);
     });
   })();

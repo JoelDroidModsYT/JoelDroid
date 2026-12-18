@@ -109,10 +109,14 @@ async function translateMissing(strings, lang, names) {
 
 /* Proveedor GRATIS (por defecto): Argos Translate, corre en el propio GitHub Actions, sin clave ni límites.
    Si defines el secreto GOOGLE_TRANSLATE_KEY se usa Google (opcional, de pago). */
-function argosAll(items, names) {
+const T0 = Date.now();
+const BUDGET_MS = (Number(process.env.BUDGET_MIN) || 300) * 60000;
+const CACHE_EN = path.join(os.tmpdir(), 'jd-en-cache.json');
+function argosOne(lang, missing, names) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'jdarg-'));
-  fs.writeFileSync(path.join(dir, 'work.json'), JSON.stringify({ names, items }));
-  const r = spawnSync('python3', [path.join(path.dirname(new URL(import.meta.url).pathname), 'argos.py'), path.join(dir, 'work.json'), path.join(dir, 'out.json')], { stdio: 'inherit' });
+  fs.writeFileSync(path.join(dir, 'work.json'), JSON.stringify({ names, lang, items: missing }));
+  const deadline = Math.floor((T0 + BUDGET_MS) / 1000);
+  const r = spawnSync('python3', [path.join(path.dirname(new URL(import.meta.url).pathname), 'argos.py'), path.join(dir, 'work.json'), path.join(dir, 'out.json'), String(deadline), CACHE_EN], { stdio: 'inherit' });
   if (r.status !== 0) throw new Error('Argos falló (código ' + r.status + ')');
   return JSON.parse(fs.readFileSync(path.join(dir, 'out.json'), 'utf8'));
 }
@@ -123,33 +127,35 @@ async function main() {
   if (!games.length) throw new Error('games.json vino vacío: no se toca nada');
   const { strings: gStr, names } = gameStrings(games);
   const uStr = await uiStrings();
-  writeJSON('i18n/source/ui.es.json', uStr);
-  writeJSON('i18n/source/games.es.json', gStr);
+  const DRY = process.argv.includes('--dry');
+  if (!DRY) { writeJSON('i18n/source/ui.es.json', uStr); writeJSON('i18n/source/games.es.json', gStr); }
   console.log(`Proveedor: ${provider} · Juegos: ${games.length} · textos de juegos: ${gStr.length} · textos de interfaz: ${uStr.length}`);
   const plan = [];
-  for (const lang of LANGS) for (const [kind, src] of [['ui', uStr], ['games', gStr]]) {
+  for (const kind of ['ui', 'games']) for (const lang of LANGS) {
+    const src = kind === 'ui' ? uStr : gStr;
     const file = `i18n/${kind}/${lang}.json`; const cur = readJSON(file, {}); const next = {}; const missing = [];
     for (const s of src) { if (cur[s]) next[s] = cur[s]; else missing.push(s); }
     plan.push({ lang, kind, file, next, missing });
   }
-  let results = {};
-  if (provider === 'argos') {
-    const items = {};
-    for (const p of plan) if (p.missing.length) (items[p.lang] ||= []).push(...p.missing);
-    if (Object.keys(items).length) results = argosAll(items, names);
+  if (DRY) {
+    const need = plan.some(p => p.missing.length);
+    console.log(need ? 'Hay textos nuevos por traducir.' : 'Nada nuevo: no se traduce ni se instala nada.');
+    if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `need=${need ? 1 : 0}\n`);
+    return;
   }
-  const offset = {};
   for (const p of plan) {
     if (p.missing.length) {
+      if (Date.now() - T0 > BUDGET_MS) { console.log(`  ${p.lang}/${p.kind}: se deja para la próxima ejecución (tiempo agotado)`); writeJSON(p.file, p.next); continue; }
       try {
         let tr;
-        if (provider === 'argos') { const o = offset[p.lang] || 0; tr = (results[p.lang] || []).slice(o, o + p.missing.length); offset[p.lang] = o + p.missing.length; }
+        if (provider === 'argos') tr = argosOne(p.lang, p.missing, names);
         else tr = await translateMissing(p.missing, p.lang, names);
-        p.missing.forEach((s, k) => { if (tr[k] && String(tr[k]).trim()) p.next[s] = tr[k]; });
-        console.log(`  ${p.lang}/${p.kind}: +${p.missing.length} pedidos`);
+        let ok = 0;
+        p.missing.forEach((s, k) => { if (tr[k] && String(tr[k]).trim()) { p.next[s] = tr[k]; ok++; } });
+        console.log(`  ${p.lang}/${p.kind}: ${ok}/${p.missing.length} traducidos`);
       } catch (e) { console.warn(`::warning::${p.lang}/${p.kind}: ${e.message}`); }
     }
-    writeJSON(p.file, p.next);
+    writeJSON(p.file, p.next);   /* se guarda al terminar cada idioma: nada se pierde si algo falla después */
   }
 }
 main().catch(e => { console.error('::error::' + e.message); process.exit(1); });
