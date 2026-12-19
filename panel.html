@@ -2145,7 +2145,7 @@ function _buildGamesPayload(list){
 function _buildScreensPayload(list){
   var out={};
   (list || siteState.gamesList || []).forEach(function(g){
-    var s=(Array.isArray(g.screenshots)?g.screenshots:(Array.isArray(g.capturas)?g.capturas:[])).filter(function(u){return typeof u==='string'&&u.trim();}).slice(0,4);
+    var s=(Array.isArray(g.screenshots)?g.screenshots:(Array.isArray(g.capturas)?g.capturas:[])).filter(function(u){return typeof u==='string'&&/^https?:\/\//i.test(u.trim());}).slice(0,6);
     if(s.length) out[String(g.id)]=s;
   });
   return JSON.stringify(out);

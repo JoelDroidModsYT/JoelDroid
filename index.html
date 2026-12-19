@@ -16,6 +16,15 @@
 <!-- Notificaciones push -->
 <script src="https://5gvci.com/act/files/tag.min.js?z=10922349" data-cfasync="false" async></script>
 <script>
+/* Arranque de datos: el Gist y el aviso de revisión se piden YA (antes de procesar los ~400 KB de este archivo). */
+(function(){try{
+  var b=Math.floor(Date.now()/15000), E=window.__JD_EARLY={used:{}};
+  E.g=fetch('https://gist.githubusercontent.com/JoelDroidModsYT/5981d391897fe461dc5ac9ba7303b8f2/raw/games.json?v='+b,{cache:'no-store'}).then(function(r){ if(!r.ok) throw new Error('g'); return r.json(); });
+  E.c=fetch('https://firestore.googleapis.com/v1/projects/joeldroid-mods/databases/(default)/documents/siteConfig/catalog?key=AIzaSyD1-2HWci10K1klI7AqS-t1D0LfI_0FV9M',{cache:'no-store'}).then(function(r){ if(!r.ok) throw new Error('c'); return r.json(); });
+  E.g.catch(function(){}); E.c.catch(function(){});
+}catch(e){}})();
+</script>
+<script>
 /* ══ JD STORAGE JANITOR v1 (2026-12-04) ══
    Cada cambio del panel dejaba basura en localStorage (traducciones viejas "_t_",
    copias de descarga con imagen base64, caché antigua). Al llenarse la cuota (~5 MB)
@@ -854,7 +863,10 @@ html.jd-lite .jd-card{box-shadow:none!important}
   function loadGist(rev){
     var url = rev ? (GIST_BASE+encodeURIComponent(rev)+'/games.json')
                   : (GIST_URL+'?v='+Math.floor(Date.now()/15000));
-    return fetchJSON(url, 15000).then(function(d){
+    var E=window.__JD_EARLY, p;
+    if(!rev&&E&&E.g&&!E.used.g){ E.used.g=1; p=E.g.catch(function(){ return fetchJSON(url,15000); }); }
+    else p=fetchJSON(url, 15000);
+    return p.then(function(d){
       var g=Array.isArray(d)?d:((d&&d.games)||[]);
       if(!g.length) throw new Error('gist vacío');
       return g.map(function(x){ return norm(x); });
@@ -898,7 +910,10 @@ html.jd-lite .jd-card{box-shadow:none!important}
      La caché se pinta al instante y el cambio se aplica sin parpadeo.
      ══════════════════════════════════════════════════════════════════ */
   function fetchCatalog(){
-    return fetchJSON(FS_BASE+'/siteConfig/catalog?key='+API_KEY,5000).then(function(d){
+    var E=window.__JD_EARLY, p;
+    if(E&&E.c&&!E.used.c){ E.used.c=1; p=E.c.catch(function(){ return fetchJSON(FS_BASE+'/siteConfig/catalog?key='+API_KEY,5000); }); }
+    else p=fetchJSON(FS_BASE+'/siteConfig/catalog?key='+API_KEY,5000);
+    return p.then(function(d){
       var f=(d&&d.fields)||{}, o={};
       Object.keys(f).forEach(function(k){ o[k]=_val(f[k]); });
       return o;
@@ -990,7 +1005,7 @@ html.jd-lite .jd-card{box-shadow:none!important}
       var run=function(c){ reconcile(c).catch(function(){}); };
       if(gistInSync(data)){
         var adm=false; try{ adm=_isAdmin(); }catch(_e){}
-        liveTimer=setTimeout(function(){ run(data); }, adm?200:(400+Math.floor(Math.random()*2500)));
+        liveTimer=setTimeout(function(){ run(data); }, (adm||!state.serverDone)?0:(400+Math.floor(Math.random()*2500)));
       }else{
         /* el panel está a mitad de publicar: se espera su segundo aviso (con el Gist) */
         liveTimer=setTimeout(function(){ fetchCatalog().then(run,function(){ run(data); }); }, 7000);
@@ -1017,17 +1032,13 @@ html.jd-lite .jd-card{box-shadow:none!important}
       (hydrating[id]||[]).forEach(function(f){ try{ f&&f(cur||full||null); }catch(e){} });
       delete hydrating[id];
     };
-    /* Gist primero (CDN, instantáneo); Firestore solo si el Gist no trae capturas de este juego */
-    gistScreens().then(function(m){
-      var s=_arr(m&&m[id]);
-      if(s&&s.length){ done(s,null); return; }
-      return fetchJSON(FS_BASE+'/mods/'+encodeURIComponent(id)+'?key='+API_KEY,12000)
-        .then(function(d){ var raw=_doc(d); done(_arr(raw.screenshots||raw.capturas), norm(raw)); });
-    }).catch(function(){
-      fetchJSON(FS_BASE+'/mods/'+encodeURIComponent(id)+'?key='+API_KEY,12000)
-        .then(function(d){ var raw=_doc(d); done(_arr(raw.screenshots||raw.capturas), norm(raw)); })
-        .catch(function(){ done(null,null); });
-    });
+    /* Capturas completas desde Firestore (como siempre); si falla, respaldo en screens.json del Gist */
+    var good=function(list){ return _arr(list).filter(function(u){ u=String(u); return /^https?:\/\//i.test(u)||(/^data:image\/[a-z+.-]+;base64,/i.test(u)&&u.length>300)||/^blob:/i.test(u); }); };
+    fetchJSON(FS_BASE+'/mods/'+encodeURIComponent(id)+'?key='+API_KEY,12000)
+      .then(function(d){ var raw=_doc(d); var s=good(raw.screenshots||raw.capturas); if(!s.length) throw new Error('sin capturas'); done(s, norm(raw)); })
+      .catch(function(){
+        gistScreens().then(function(m){ done(good(m&&m[id]), null); }, function(){ done(null,null); });
+      });
   };
 
   /* ── ARRANQUE ───────────────────────────────────────────────────── */
@@ -1140,32 +1151,20 @@ html.jd-lite .jd-card{box-shadow:none!important}
         <a class="jd-cr-link" href="javascript:void(0)" onclick="jdOpenPolicies('terms')">Términos</a>
       </div>
       <section class="jdx-soc" id="jd-redes" aria-label="Redes sociales de JoelDroid Mods"><style>
-.jdx-soc{margin:22px 0 10px;padding:20px 14px 16px;border-radius:26px;position:relative;overflow:hidden;border:1px solid rgba(99,132,255,.28);background:linear-gradient(160deg,rgba(59,130,246,.10),rgba(168,85,247,.08) 55%,rgba(236,72,153,.07))}
-.jdx-soc:before{content:"";position:absolute;inset:-40% -20% auto auto;width:240px;height:240px;border-radius:50%;background:radial-gradient(circle,rgba(99,102,241,.28),transparent 70%);pointer-events:none}
-.jdx-soc-h{position:relative;text-align:center;margin-bottom:16px}
-.jdx-soc-k{display:inline-flex;align-items:center;gap:7px;font-size:10px;font-weight:900;letter-spacing:.18em;text-transform:uppercase;color:#6366f1;background:rgba(99,102,241,.12);padding:5px 12px;border-radius:999px}
-.jdx-soc-k i{width:7px;height:7px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.25)}
-.jdx-soc-t{font-size:18px;font-weight:900;line-height:1.2;margin:10px 0 4px}
-.jdx-soc-p{font-size:12px;line-height:1.45;opacity:.72;margin:0;max-width:300px;margin-inline:auto}
-.jdx-soc-g{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.jdx-s{display:flex;flex-direction:column;gap:3px;padding:13px 13px 14px;border-radius:20px;color:#fff!important;text-decoration:none!important;box-shadow:0 8px 20px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.28);transition:transform .18s ease;-webkit-tap-highlight-color:transparent;min-width:0}
-.jdx-s:active{transform:scale(.97)}
-@media (hover:hover){.jdx-s:hover{transform:translateY(-3px)}}
-.jdx-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
-.jdx-ic{width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.2);box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
-.jdx-go{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.22)}
-.jdx-s b{font-size:15px;font-weight:900;line-height:1.15}
-.jdx-s small{font-size:11px;font-weight:600;opacity:.88;line-height:1.25}
-.jdx-yt{background:linear-gradient(145deg,#ff2d3d,#b4000f)}
-.jdx-yt2{background:linear-gradient(145deg,#2b2f3a,#0f1117);box-shadow:0 8px 20px rgba(0,0,0,.3),inset 0 0 0 1.5px #ff2d3d}
-.jdx-yt2 .jdx-ic{background:#ff2d3d}
-.jdx-tg{background:linear-gradient(145deg,#38bdf8,#0b7ac0)}
-.jdx-wa{background:linear-gradient(145deg,#2fe27c,#0e8a5f)}
-.jdx-soc-f{position:relative;text-align:center;font-size:10.5px;font-weight:700;opacity:.6;margin-top:13px}
-html.jd-lite .jdx-soc:before{display:none}
+.jdx-soc{margin:16px auto 8px;max-width:340px;padding:10px 12px 12px;border-radius:20px;text-align:center;position:relative;background:linear-gradient(rgba(14,18,32,.86),rgba(14,18,32,.86)) padding-box,linear-gradient(120deg,#06b6d4,#6366f1 45%,#ec4899) border-box;border:1px solid transparent;box-shadow:0 6px 22px rgba(99,102,241,.22);color:#e5e7eb}
+.jdx-soc-k{display:inline-flex;align-items:center;gap:6px;font-size:9.5px;font-weight:900;letter-spacing:.2em;text-transform:uppercase;color:#a5b4fc;margin-bottom:9px}
+.jdx-soc-k i{width:6px;height:6px;border-radius:50%;background:#22d3ee;box-shadow:0 0 8px #22d3ee}
+.jdx-soc-g{display:flex;justify-content:center;gap:14px}
+.jdx-b{display:flex;flex-direction:column;align-items:center;gap:5px;text-decoration:none!important;color:inherit!important;-webkit-tap-highlight-color:transparent;width:60px}
+.jdx-r{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--c);background:rgba(255,255,255,.05);border:1.5px solid var(--c);box-shadow:0 0 12px -2px var(--c),inset 0 0 10px -4px var(--c);transition:transform .15s,background .15s}
+.jdx-b:active .jdx-r{transform:scale(.92)}
+@media (hover:hover){.jdx-b:hover .jdx-r{transform:translateY(-2px);background:var(--c);color:#fff}}
+.jdx-b small{font-size:9.5px;font-weight:700;letter-spacing:.02em;opacity:.8;line-height:1.1;white-space:nowrap}
+.jdx-yt{--c:#ff3b4e}.jdx-yt2{--c:#ff7a45}.jdx-tg{--c:#38bdf8}.jdx-wa{--c:#34d399}
+html.jd-lite .jdx-r{box-shadow:none}
 </style>
-<div class="jdx-soc-h"><span class="jdx-soc-k"><i></i>Comunidad JoelDroid</span><h3 class="jdx-soc-t">Síguenos y no te pierdas ningún mod</h3><p class="jdx-soc-p">Avisos de juegos nuevos, actualizaciones y ayuda directa del equipo.</p></div>
-<div class="jdx-soc-g"><a class="jdx-s jdx-yt" href="https://www.youtube.com/@joeldroidyt" target="_blank" rel="noopener noreferrer me" aria-label="YouTube: canal principal JoelDroid"><span class="jdx-top"><span class="jdx-ic"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M21.6 7.2a2.6 2.6 0 0 0-1.8-1.8C18.2 5 12 5 12 5s-6.2 0-7.8.4A2.6 2.6 0 0 0 2.4 7.2C2 8.8 2 12 2 12s0 3.2.4 4.8a2.6 2.6 0 0 0 1.8 1.8C5.8 19 12 19 12 19s6.2 0 7.8-.4a2.6 2.6 0 0 0 1.8-1.8c.4-1.6.4-4.8.4-4.8s0-3.2-.4-4.8zM10 15V9l5.2 3z"/></svg></span><span class="jdx-go"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M7 17L17 7M9 7h8v8"/></svg></span></span><b>YouTube</b><small>Canal principal</small></a><a class="jdx-s jdx-yt2" href="https://www.youtube.com/@joeldroidmods" target="_blank" rel="noopener noreferrer me" aria-label="YouTube: canal JoelDroid Mods"><span class="jdx-top"><span class="jdx-ic"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M21.6 7.2a2.6 2.6 0 0 0-1.8-1.8C18.2 5 12 5 12 5s-6.2 0-7.8.4A2.6 2.6 0 0 0 2.4 7.2C2 8.8 2 12 2 12s0 3.2.4 4.8a2.6 2.6 0 0 0 1.8 1.8C5.8 19 12 19 12 19s6.2 0 7.8-.4a2.6 2.6 0 0 0 1.8-1.8c.4-1.6.4-4.8.4-4.8s0-3.2-.4-4.8zM10 15V9l5.2 3z"/></svg></span><span class="jdx-go"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M7 17L17 7M9 7h8v8"/></svg></span></span><b>YouTube Mods</b><small>Canal de mods</small></a><a class="jdx-s jdx-tg" href="https://t.me/joeldroidmodsyt" target="_blank" rel="noopener noreferrer me" aria-label="Telegram: canal oficial"><span class="jdx-top"><span class="jdx-ic"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M21.5 3.5L2.8 10.7c-.9.4-.9 1.1-.2 1.3l4.8 1.5 1.8 5.6c.2.6.4.8.8.8.4 0 .6-.2.9-.5l2.3-2.2 4.7 3.5c.9.5 1.5.2 1.7-.8l3-14.3c.3-1.3-.5-1.9-1.4-1.5z"/></svg></span><span class="jdx-go"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M7 17L17 7M9 7h8v8"/></svg></span></span><b>Telegram</b><small>Canal oficial</small></a><a class="jdx-s jdx-wa" href="https://chat.whatsapp.com/Gi2QCisURzr0u1MG0DfWPB" target="_blank" rel="noopener noreferrer me" aria-label="WhatsApp: comunidad oficial"><span class="jdx-top"><span class="jdx-ic"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M12 2.5a9.5 9.5 0 0 0-8.1 14.4L2.5 21.5l4.7-1.2A9.5 9.5 0 1 0 12 2.5zm5.3 13.4c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.2-.7-2.7-1.1-4.4-3.8-4.5-4-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.2c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.6-.1l2 1c.3.1.5.2.5.3.1.2.1.8-.1 1.4z"/></svg></span><span class="jdx-go"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M7 17L17 7M9 7h8v8"/></svg></span></span><b>WhatsApp</b><small>Grupo de la comunidad</small></a></div><div class="jdx-soc-f">Contenido oficial · Enlaces seguros</div></section>
+<div class="jdx-soc-k"><i></i>Síguenos</div>
+<div class="jdx-soc-g"><a class="jdx-b jdx-yt" href="https://www.youtube.com/@joeldroidyt" target="_blank" rel="noopener noreferrer me" aria-label="YouTube: canal principal JoelDroid"><span class="jdx-r"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M21.6 7.2a2.6 2.6 0 0 0-1.8-1.8C18.2 5 12 5 12 5s-6.2 0-7.8.4A2.6 2.6 0 0 0 2.4 7.2C2 8.8 2 12 2 12s0 3.2.4 4.8a2.6 2.6 0 0 0 1.8 1.8C5.8 19 12 19 12 19s6.2 0 7.8-.4a2.6 2.6 0 0 0 1.8-1.8c.4-1.6.4-4.8.4-4.8s0-3.2-.4-4.8zM10 15V9l5.2 3z"/></svg></span><small>YouTube</small></a><a class="jdx-b jdx-yt2" href="https://www.youtube.com/@joeldroidmods" target="_blank" rel="noopener noreferrer me" aria-label="YouTube: canal JoelDroid Mods"><span class="jdx-r"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M21.6 7.2a2.6 2.6 0 0 0-1.8-1.8C18.2 5 12 5 12 5s-6.2 0-7.8.4A2.6 2.6 0 0 0 2.4 7.2C2 8.8 2 12 2 12s0 3.2.4 4.8a2.6 2.6 0 0 0 1.8 1.8C5.8 19 12 19 12 19s6.2 0 7.8-.4a2.6 2.6 0 0 0 1.8-1.8c.4-1.6.4-4.8.4-4.8s0-3.2-.4-4.8zM10 15V9l5.2 3z"/></svg></span><small>Mods</small></a><a class="jdx-b jdx-tg" href="https://t.me/joeldroidmodsyt" target="_blank" rel="noopener noreferrer me" aria-label="Telegram: canal oficial"><span class="jdx-r"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M21.5 3.5L2.8 10.7c-.9.4-.9 1.1-.2 1.3l4.8 1.5 1.8 5.6c.2.6.4.8.8.8.4 0 .6-.2.9-.5l2.3-2.2 4.7 3.5c.9.5 1.5.2 1.7-.8l3-14.3c.3-1.3-.5-1.9-1.4-1.5z"/></svg></span><small>Telegram</small></a><a class="jdx-b jdx-wa" href="https://chat.whatsapp.com/Gi2QCisURzr0u1MG0DfWPB" target="_blank" rel="noopener noreferrer me" aria-label="WhatsApp: comunidad oficial"><span class="jdx-r"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 2.5a9.5 9.5 0 0 0-8.1 14.4L2.5 21.5l4.7-1.2A9.5 9.5 0 1 0 12 2.5zm5.3 13.4c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.2-.7-2.7-1.1-4.4-3.8-4.5-4-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.2c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.6-.1l2 1c.3.1.5.2.5.3.1.2.1.8-.1 1.4z"/></svg></span><small>WhatsApp</small></a></div></section>
   <div class="jd-biz"><b data-jd2="contact_title">Contacto para negocios y publicidad</b><span data-jd2="contact_text">¿Tienes una propuesta comercial o quieres anunciarte? Escríbenos:</span><a href="mailto:business.joeldroidmods@gmail.com">business.joeldroidmods@gmail.com</a></div>
     </div>
   </footer>
@@ -7401,7 +7400,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <script>/* lista de paginas /mod/ ya publicadas (para que el boton Compartir use el enlace nuevo solo si existe) */
 setTimeout(function(){try{fetch('/mod/slugs.json',{cache:'no-cache'}).then(function(r){return r.ok?r.json():[];}).then(function(a){var m={};(a||[]).forEach(function(x){m[x]=1;});window.__JD_MODSET=m;}).catch(function(){});}catch(e){}},2500);</script>
 <!--JD-SEO-LINKS-->
-<nav id="jd-seo-links" lang="en" aria-label="Android MOD APK games"><details><summary>Browse all 38 Android MOD APK games</summary><ul><li><a href="/mod/truckers-of-europe-3/">Truckers of Europe 3</a></li><li><a href="/mod/off-the-road-2/">Off The Road 2</a></li><li><a href="/mod/payback-3/">Payback 3</a></li><li><a href="/mod/bus-simulator-2023/">Bus Simulator 2023</a></li><li><a href="/mod/projeto-grau-2/">Projeto Grau 2</a></li><li><a href="/mod/car-parking-multiplayer/">Car Parking Multiplayer</a></li><li><a href="/mod/truckers-brasil-online/">Truckers Brasil Online</a></li><li><a href="/mod/bus-simulator-india/">Bus Simulator India</a></li><li><a href="/mod/american-farming-2/">American Farming 2</a></li><li><a href="/mod/elite-auto-brasil/">Elite Auto Brasil</a></li><li><a href="/mod/bus-masters-india/">Bus Masters India</a></li><li><a href="/mod/truck-simulator-evo-drive-usa/">Truck Simulator EVO: Drive USA</a></li><li><a href="/mod/truck-simulator-pro-usa/">Truck Simulator PRO USA</a></li><li><a href="/mod/car-simulator-2/">Car Simulator 2</a></li><li><a href="/mod/truck-simulator-big-rigs/">Truck Simulator Big Rigs</a></li><li><a href="/mod/truck-simulator-legends-usa/">Truck Simulator Legends Usa</a></li><li><a href="/mod/bus-simulator-ultimate/">Bus Simulator Ultimate</a></li><li><a href="/mod/truck-simulator-ultimate/">Truck Simulator : Ultimate</a></li><li><a href="/mod/bus-simulator-indonesia/">Bus Simulator Indonesia</a></li><li><a href="/mod/bus-simulator-coach-master/">Bus Simulator : Coach Master</a></li><li><a href="/mod/farming-simulator-26/">Farming Simulator 26</a></li><li><a href="/mod/subway-surfers/">Subway Surfers</a></li><li><a href="/mod/moto-wheelie-3d/">Moto Wheelie 3D</a></li><li><a href="/mod/car-parking-multiplayer-2/">Car Parking Multiplayer 2</a></li><li><a href="/mod/global-truck-online/">Global Truck Online</a></li><li><a href="/mod/rally-fury/">Rally Fury</a></li><li><a href="/mod/bus-simulator-world/">Bus Simulator World</a></li><li><a href="/mod/fr-legends/">FR Legends</a></li><li><a href="/mod/carx-drift-racing-3/">CarX Drift Racing 3</a></li><li><a href="/mod/hill-climb-racing/">Hill Climb Racing</a></li><li><a href="/mod/universal-truck-simulator/">Universal Truck Simulator</a></li><li><a href="/mod/grand-truck-simulator-2/">Grand Truck Simulator 2</a></li><li><a href="/mod/truck-simulator-indonesia/">Truck Simulator Indonesia</a></li><li><a href="/mod/world-bus-driving-simulator/">World Bus Driving Simulator</a></li><li><a href="/mod/world-truck-driving-simulator/">World Truck Driving Simulator</a></li><li><a href="/mod/drivers-jobs-online-simulator/">DRIVERS JOBS ONLINE SIMULATOR</a></li><li><a href="/mod/off-the-road/">Off The Road</a></li><li><a href="/mod/hungry-shark-world/">Hungry Shark World</a></li></ul></details></nav>
+<nav id="jd-seo-links" lang="en" aria-label="Android MOD APK games"><details><summary>Browse all 37 Android MOD APK games</summary><ul><li><a href="/mod/car-parking-multiplayer/">Car Parking Multiplayer</a></li><li><a href="/mod/bus-masters-india/">Bus Masters India</a></li><li><a href="/mod/truck-simulator-evo-drive-usa/">Truck Simulator EVO: Drive USA</a></li><li><a href="/mod/truck-simulator-pro-usa/">Truck Simulator PRO USA</a></li><li><a href="/mod/car-simulator-2/">Car Simulator 2</a></li><li><a href="/mod/projeto-grau-2/">Projeto Grau 2</a></li><li><a href="/mod/truckers-of-europe-3/">Truckers of Europe 3</a></li><li><a href="/mod/truck-simulator-big-rigs/">Truck Simulator Big Rigs</a></li><li><a href="/mod/truck-simulator-legends-usa/">Truck Simulator Legends Usa</a></li><li><a href="/mod/bus-simulator-ultimate/">Bus Simulator Ultimate</a></li><li><a href="/mod/elite-auto-brasil/">Elite Auto Brasil</a></li><li><a href="/mod/off-the-road-2/">Off The Road 2</a></li><li><a href="/mod/truck-simulator-ultimate/">Truck Simulator : Ultimate</a></li><li><a href="/mod/bus-simulator-indonesia/">Bus Simulator Indonesia</a></li><li><a href="/mod/bus-simulator-coach-master/">Bus Simulator : Coach Master</a></li><li><a href="/mod/american-farming-2/">American Farming 2</a></li><li><a href="/mod/farming-simulator-26/">Farming Simulator 26</a></li><li><a href="/mod/subway-surfers/">Subway Surfers</a></li><li><a href="/mod/moto-wheelie-3d/">Moto Wheelie 3D</a></li><li><a href="/mod/car-parking-multiplayer-2/">Car Parking Multiplayer 2</a></li><li><a href="/mod/global-truck-online/">Global Truck Online</a></li><li><a href="/mod/truckers-brasil-online/">Truckers Brasil Online</a></li><li><a href="/mod/rally-fury/">Rally Fury</a></li><li><a href="/mod/bus-simulator-world/">Bus Simulator World</a></li><li><a href="/mod/fr-legends/">FR Legends</a></li><li><a href="/mod/carx-drift-racing-3/">CarX Drift Racing 3</a></li><li><a href="/mod/bus-simulator-2023/">Bus Simulator 2023</a></li><li><a href="/mod/hill-climb-racing/">Hill Climb Racing</a></li><li><a href="/mod/universal-truck-simulator/">Universal Truck Simulator</a></li><li><a href="/mod/grand-truck-simulator-2/">Grand Truck Simulator 2</a></li><li><a href="/mod/truck-simulator-indonesia/">Truck Simulator Indonesia</a></li><li><a href="/mod/world-bus-driving-simulator/">World Bus Driving Simulator</a></li><li><a href="/mod/world-truck-driving-simulator/">World Truck Driving Simulator</a></li><li><a href="/mod/bus-simulator-india/">Bus Simulator India</a></li><li><a href="/mod/drivers-jobs-online-simulator/">DRIVERS JOBS ONLINE SIMULATOR</a></li><li><a href="/mod/off-the-road/">Off The Road</a></li><li><a href="/mod/hungry-shark-world/">Hungry Shark World</a></li></ul></details></nav>
 <!--/JD-SEO-LINKS-->
 </body>
 
