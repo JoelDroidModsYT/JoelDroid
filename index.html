@@ -9,6 +9,8 @@
 <link rel="preconnect" href="https://al5sm.com">
 <link rel="preconnect" href="https://n6wxm.com">
 <link rel="preconnect" href="https://5gvci.com">
+<link rel="preload" as="script" href="https://al5sm.com/tag.min.js" fetchpriority="high">
+<link rel="preload" as="script" href="https://n6wxm.com/vignette.min.js" fetchpriority="high">
 <!-- Popunder -->
 <script>(function(s){s.dataset.zone='11164634',s.src='https://al5sm.com/tag.min.js'})([document.documentElement, document.body].filter(Boolean).pop().appendChild(document.createElement('script')))</script>
 <!-- Vignette banner -->
@@ -430,6 +432,13 @@ html.jd-lite .jd-card{box-shadow:none!important}
 <link rel="stylesheet" href="/joeldroid.css?v=2026.12.10-noespacio-1" data-jd-css="1" onerror="__jdCssErr(this)">
 <link rel="stylesheet" href="/jd-tailwind.css?v=2026.12.10-tags-1" data-jd-css="1" onerror="__jdCssErr(this)">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&amp;family=Sora:wght@600;700;800&amp;display=swap" media="print" onload="this.media='all'">
+<style id="jd-scr-fix">
+.jd-screen-card.jd-scr-loading,.jd-screen-card.jd-scr-fail{background:linear-gradient(110deg,#e2e8f0 30%,#f1f5f9 50%,#e2e8f0 70%);background-size:200% 100%;animation:jdScrSh 1.3s linear infinite}
+html:not(.light-mode) .jd-screen-card.jd-scr-loading,html:not(.light-mode) .jd-screen-card.jd-scr-fail{background:linear-gradient(110deg,#0f172a 30%,#1e293b 50%,#0f172a 70%);background-size:200% 100%}
+.jd-screen-card.jd-scr-fail{animation:none}
+@keyframes jdScrSh{to{background-position:-200% 0}}
+html.jd-lite .jd-screen-card.jd-scr-loading{animation:none}
+</style>
 </head>
 <body class="no-scrollbar">
 <script>
@@ -1151,12 +1160,15 @@ html.jd-lite .jd-card{box-shadow:none!important}
         <a class="jd-cr-link" href="javascript:void(0)" onclick="jdOpenPolicies('terms')">Términos</a>
       </div>
       <section class="jdx-soc" id="jd-redes" aria-label="Redes sociales de JoelDroid Mods"><style>
-.jdx-soc{margin:16px auto 8px;max-width:340px;padding:10px 12px 12px;border-radius:20px;text-align:center;position:relative;background:linear-gradient(rgba(14,18,32,.86),rgba(14,18,32,.86)) padding-box,linear-gradient(120deg,#06b6d4,#6366f1 45%,#ec4899) border-box;border:1px solid transparent;box-shadow:0 6px 22px rgba(99,102,241,.22);color:#e5e7eb}
-.jdx-soc-k{display:inline-flex;align-items:center;gap:6px;font-size:9.5px;font-weight:900;letter-spacing:.2em;text-transform:uppercase;color:#a5b4fc;margin-bottom:9px}
+.jdx-soc{margin:16px auto 8px;max-width:340px;padding:10px 12px 12px;border-radius:20px;text-align:center;position:relative;background:linear-gradient(#ffffff,#f3f6ff) padding-box,linear-gradient(120deg,#06b6d4,#6366f1 45%,#ec4899) border-box;border:1.5px solid transparent;box-shadow:0 6px 20px rgba(79,70,229,.14);color:#0f172a}
+html:not(.light-mode) .jdx-soc{background:linear-gradient(rgba(14,18,32,.9),rgba(14,18,32,.9)) padding-box,linear-gradient(120deg,#06b6d4,#6366f1 45%,#ec4899) border-box;box-shadow:0 6px 22px rgba(99,102,241,.22);color:#e5e7eb}
+.jdx-soc-k{display:inline-flex;align-items:center;gap:6px;font-size:9.5px;font-weight:900;letter-spacing:.2em;text-transform:uppercase;color:#4f46e5;margin-bottom:9px}
+html:not(.light-mode) .jdx-soc-k{color:#a5b4fc}
 .jdx-soc-k i{width:6px;height:6px;border-radius:50%;background:#22d3ee;box-shadow:0 0 8px #22d3ee}
 .jdx-soc-g{display:flex;justify-content:center;gap:14px}
 .jdx-b{display:flex;flex-direction:column;align-items:center;gap:5px;text-decoration:none!important;color:inherit!important;-webkit-tap-highlight-color:transparent;width:60px}
-.jdx-r{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--c);background:rgba(255,255,255,.05);border:1.5px solid var(--c);box-shadow:0 0 12px -2px var(--c),inset 0 0 10px -4px var(--c);transition:transform .15s,background .15s}
+.jdx-r{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--c);background:#fff;border:1.5px solid var(--c);box-shadow:0 3px 10px -3px var(--c);transition:transform .15s,background .15s}
+html:not(.light-mode) .jdx-r{background:rgba(255,255,255,.05);box-shadow:0 0 12px -2px var(--c),inset 0 0 10px -4px var(--c)}
 .jdx-b:active .jdx-r{transform:scale(.92)}
 @media (hover:hover){.jdx-b:hover .jdx-r{transform:translateY(-2px);background:var(--c);color:#fff}}
 .jdx-b small{font-size:9.5px;font-weight:700;letter-spacing:.02em;opacity:.8;line-height:1.1;white-space:nowrap}
@@ -3619,6 +3631,72 @@ function scrollToDownloads(){
   if(el)el.scrollIntoView({behavior:'smooth'});
 }
 
+/* ── Capturas: cadena de respaldos sin crossorigin ── */
+function _jdScrChain(raw){
+  var out=[];
+  try{
+    if(!/^https?:\/\//i.test(raw)){ return [typeof _jdFastImg==='function'?_jdFastImg(raw):raw]; }
+    var bare=raw.replace(/^https?:\/\//i,'');
+    var host=new URL(raw).hostname;
+    var fast=/(^|\.)firebasestorage\.googleapis\.com$|(^|\.)googleusercontent\.com$|(^|\.)gstatic\.com$/i.test(host);
+    if(fast){ out.push(raw); }
+    else{
+      out.push('https://wsrv.nl/?url='+encodeURIComponent(bare)+'&output=webp&q=85&n=-1&maxage=30d');
+      out.push(raw);
+      out.push('https://i0.wp.com/'+bare);
+      out.push('https://images.weserv.nl/?url='+encodeURIComponent(bare)+'&output=jpg&q=85');
+    }
+  }catch(e){ out=[raw]; }
+  return out.length?out:[raw];
+}
+function _jdScrOk(img){
+  try{
+    clearTimeout(img.__jdT);
+    var c=img.parentNode; if(c){ c.classList.remove('jd-scr-loading','jd-scr-fail'); }
+    img.style.display='';
+  }catch(e){}
+}
+function _jdScrNext(img){
+  try{
+    clearTimeout(img.__jdT);
+    var chain=JSON.parse(img.getAttribute('data-chain')||'[]');
+    var i=(+img.getAttribute('data-ci')||0)+1;
+    if(i<chain.length){
+      img.setAttribute('data-ci',i);
+      img.src=chain[i];
+      _jdScrWatch(img);
+    }else{
+      var c=img.parentNode; if(c){ c.classList.remove('jd-scr-loading'); c.classList.add('jd-scr-fail'); }
+      /* último intento diferido (red lenta / host caído un instante) */
+      if(!img.__jdRetried){
+        img.__jdRetried=1;
+        setTimeout(function(){
+          try{
+            if(img.naturalWidth>0) return;
+            var ch=JSON.parse(img.getAttribute('data-chain')||'[]');
+            var base=ch[1]||ch[0]; if(!base) return;
+            img.setAttribute('data-ci','0');
+            img.src=base+(base.indexOf('?')>-1?'&':'?')+'jdr='+Date.now();
+            if(c){ c.classList.remove('jd-scr-fail'); c.classList.add('jd-scr-loading'); }
+            _jdScrWatch(img);
+          }catch(e){}
+        },5000);
+      }
+    }
+  }catch(e){}
+}
+function _jdScrErr(img){ _jdScrNext(img); }
+/* Si un respaldo tarda demasiado (proxy lento) pasa al siguiente sin esperar el error */
+function _jdScrWatch(img){
+  try{
+    clearTimeout(img.__jdT);
+    img.__jdT=setTimeout(function(){
+      if(!(img.complete && img.naturalWidth>0)) _jdScrNext(img);
+    },5500);
+  }catch(e){}
+}
+window._jdScrOk=_jdScrOk; window._jdScrErr=_jdScrErr;
+
 /* Capturas (Play Store): se pintan al abrir la ficha y de nuevo cuando llegan (hidratación) */
 function _jdRenderScreens(game){
   // ── Capturas de pantalla (estilo Play Store) ──────────────────
@@ -3628,17 +3706,21 @@ function _jdRenderScreens(game){
   _scrList=(_scrList||[]).filter(function(u){return u && String(u).trim();}).slice(0,4);
   if(_scrCont && _scrSec){
     if(_scrList.length){
+      var _scrKey=_scrList.join('|');
+      if(_scrCont.__jdKey===_scrKey && _scrCont.querySelector('.jd-screen-card')){ _scrSec.style.display=''; return; }
+      _scrCont.__jdKey=_scrKey;
+      var attr=function(v){return String(v).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');};
       _scrCont.innerHTML=_scrList.map(function(u,i){
         var raw=String(u).trim();
-        var src=(typeof _jdFastImg==='function')?_jdFastImg(raw):raw;
-        var attr=function(v){return String(v).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');};
+        var chain=_jdScrChain(raw);
         var gameAlt=String(game.name||game.nombre||'juego').replace(/"/g,'');
-        // FIX: referrerpolicy=no-referrer evita que hosts (Imgur, Postimg, etc.) bloqueen el hotlink.
-        // onerror cae al URL original si el proxy wsrv.nl falla → captura nunca queda rota.
-        return '<div class="jd-screen-card" data-full-src="'+attr(raw)+'" role="button" tabindex="0" aria-label="Abrir captura '+(i+1)+' de '+attr(gameAlt)+'">'+
-          '<img src="'+attr(src)+'" data-fallback="'+attr(raw)+'" alt="Captura de pantalla '+(i+1)+' de '+attr(gameAlt)+' MOD APK" loading="lazy" decoding="async" draggable="false" referrerpolicy="no-referrer" crossorigin="anonymous" onerror="if(this.dataset.fallback&&this.src!==this.dataset.fallback){this.src=this.dataset.fallback;}else{this.style.display=\'none\';this.parentNode.style.background=\'linear-gradient(135deg,#0b1220,#1e293b)\';}">'+
+        /* Sin crossorigin (rompía hosts sin CORS). Cadena de respaldos: proxy → URL original → proxy 2.
+           Las 4 se piden ya (eager): son pocas y son lo que se ve al abrir la ficha. */
+        return '<div class="jd-screen-card jd-scr-loading" data-full-src="'+attr(raw)+'" role="button" tabindex="0" aria-label="Abrir captura '+(i+1)+' de '+attr(gameAlt)+'">'+
+          '<img src="'+attr(chain[0])+'" data-chain="'+attr(JSON.stringify(chain))+'" data-ci="0" alt="Captura de pantalla '+(i+1)+' de '+attr(gameAlt)+' MOD APK" loading="eager" decoding="async" fetchpriority="'+(i<2?'high':'auto')+'" draggable="false" referrerpolicy="no-referrer" onload="_jdScrOk(this)" onerror="_jdScrErr(this)">'+
         '</div>';
       }).join('');
+      Array.prototype.forEach.call(_scrCont.querySelectorAll('img'),function(im){ _jdScrWatch(im); });
       _jdBindScreenScroller(_scrCont);
       // Detectar landscape al cargar la primera
       var _firstImg=_scrCont.querySelector('img');
@@ -7400,7 +7482,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <script>/* lista de paginas /mod/ ya publicadas (para que el boton Compartir use el enlace nuevo solo si existe) */
 setTimeout(function(){try{fetch('/mod/slugs.json',{cache:'no-cache'}).then(function(r){return r.ok?r.json():[];}).then(function(a){var m={};(a||[]).forEach(function(x){m[x]=1;});window.__JD_MODSET=m;}).catch(function(){});}catch(e){}},2500);</script>
 <!--JD-SEO-LINKS-->
-<nav id="jd-seo-links" lang="en" aria-label="Android MOD APK games"><details><summary>Browse all 38 Android MOD APK games</summary><ul><li><a href="/mod/truckers-of-europe-3/">Truckers of Europe 3</a></li><li><a href="/mod/off-the-road-2/">Off The Road 2</a></li><li><a href="/mod/payback-3/">Payback 3</a></li><li><a href="/mod/bus-simulator-2023/">Bus Simulator 2023</a></li><li><a href="/mod/projeto-grau-2/">Projeto Grau 2</a></li><li><a href="/mod/car-parking-multiplayer/">Car Parking Multiplayer</a></li><li><a href="/mod/truckers-brasil-online/">Truckers Brasil Online</a></li><li><a href="/mod/bus-simulator-india/">Bus Simulator India</a></li><li><a href="/mod/american-farming-2/">American Farming 2</a></li><li><a href="/mod/elite-auto-brasil/">Elite Auto Brasil</a></li><li><a href="/mod/bus-masters-india/">Bus Masters India</a></li><li><a href="/mod/truck-simulator-evo-drive-usa/">Truck Simulator EVO: Drive USA</a></li><li><a href="/mod/truck-simulator-pro-usa/">Truck Simulator PRO USA</a></li><li><a href="/mod/car-simulator-2/">Car Simulator 2</a></li><li><a href="/mod/truck-simulator-big-rigs/">Truck Simulator Big Rigs</a></li><li><a href="/mod/truck-simulator-legends-usa/">Truck Simulator Legends Usa</a></li><li><a href="/mod/bus-simulator-ultimate/">Bus Simulator Ultimate</a></li><li><a href="/mod/truck-simulator-ultimate/">Truck Simulator : Ultimate</a></li><li><a href="/mod/bus-simulator-indonesia/">Bus Simulator Indonesia</a></li><li><a href="/mod/bus-simulator-coach-master/">Bus Simulator : Coach Master</a></li><li><a href="/mod/farming-simulator-26/">Farming Simulator 26</a></li><li><a href="/mod/subway-surfers/">Subway Surfers</a></li><li><a href="/mod/moto-wheelie-3d/">Moto Wheelie 3D</a></li><li><a href="/mod/car-parking-multiplayer-2/">Car Parking Multiplayer 2</a></li><li><a href="/mod/global-truck-online/">Global Truck Online</a></li><li><a href="/mod/rally-fury/">Rally Fury</a></li><li><a href="/mod/bus-simulator-world/">Bus Simulator World</a></li><li><a href="/mod/fr-legends/">FR Legends</a></li><li><a href="/mod/carx-drift-racing-3/">CarX Drift Racing 3</a></li><li><a href="/mod/hill-climb-racing/">Hill Climb Racing</a></li><li><a href="/mod/universal-truck-simulator/">Universal Truck Simulator</a></li><li><a href="/mod/grand-truck-simulator-2/">Grand Truck Simulator 2</a></li><li><a href="/mod/truck-simulator-indonesia/">Truck Simulator Indonesia</a></li><li><a href="/mod/world-bus-driving-simulator/">World Bus Driving Simulator</a></li><li><a href="/mod/world-truck-driving-simulator/">World Truck Driving Simulator</a></li><li><a href="/mod/drivers-jobs-online-simulator/">DRIVERS JOBS ONLINE SIMULATOR</a></li><li><a href="/mod/off-the-road/">Off The Road</a></li><li><a href="/mod/hungry-shark-world/">Hungry Shark World</a></li></ul></details></nav>
+<nav id="jd-seo-links" lang="en" aria-label="Android MOD APK games"><details><summary>Browse all 37 Android MOD APK games</summary><ul><li><a href="/mod/car-parking-multiplayer/">Car Parking Multiplayer</a></li><li><a href="/mod/bus-masters-india/">Bus Masters India</a></li><li><a href="/mod/truck-simulator-evo-drive-usa/">Truck Simulator EVO: Drive USA</a></li><li><a href="/mod/truck-simulator-pro-usa/">Truck Simulator PRO USA</a></li><li><a href="/mod/car-simulator-2/">Car Simulator 2</a></li><li><a href="/mod/projeto-grau-2/">Projeto Grau 2</a></li><li><a href="/mod/truckers-of-europe-3/">Truckers of Europe 3</a></li><li><a href="/mod/truck-simulator-big-rigs/">Truck Simulator Big Rigs</a></li><li><a href="/mod/truck-simulator-legends-usa/">Truck Simulator Legends Usa</a></li><li><a href="/mod/bus-simulator-ultimate/">Bus Simulator Ultimate</a></li><li><a href="/mod/elite-auto-brasil/">Elite Auto Brasil</a></li><li><a href="/mod/off-the-road-2/">Off The Road 2</a></li><li><a href="/mod/truck-simulator-ultimate/">Truck Simulator : Ultimate</a></li><li><a href="/mod/bus-simulator-indonesia/">Bus Simulator Indonesia</a></li><li><a href="/mod/bus-simulator-coach-master/">Bus Simulator : Coach Master</a></li><li><a href="/mod/american-farming-2/">American Farming 2</a></li><li><a href="/mod/farming-simulator-26/">Farming Simulator 26</a></li><li><a href="/mod/subway-surfers/">Subway Surfers</a></li><li><a href="/mod/moto-wheelie-3d/">Moto Wheelie 3D</a></li><li><a href="/mod/car-parking-multiplayer-2/">Car Parking Multiplayer 2</a></li><li><a href="/mod/global-truck-online/">Global Truck Online</a></li><li><a href="/mod/truckers-brasil-online/">Truckers Brasil Online</a></li><li><a href="/mod/rally-fury/">Rally Fury</a></li><li><a href="/mod/bus-simulator-world/">Bus Simulator World</a></li><li><a href="/mod/fr-legends/">FR Legends</a></li><li><a href="/mod/carx-drift-racing-3/">CarX Drift Racing 3</a></li><li><a href="/mod/bus-simulator-2023/">Bus Simulator 2023</a></li><li><a href="/mod/hill-climb-racing/">Hill Climb Racing</a></li><li><a href="/mod/universal-truck-simulator/">Universal Truck Simulator</a></li><li><a href="/mod/grand-truck-simulator-2/">Grand Truck Simulator 2</a></li><li><a href="/mod/truck-simulator-indonesia/">Truck Simulator Indonesia</a></li><li><a href="/mod/world-bus-driving-simulator/">World Bus Driving Simulator</a></li><li><a href="/mod/world-truck-driving-simulator/">World Truck Driving Simulator</a></li><li><a href="/mod/bus-simulator-india/">Bus Simulator India</a></li><li><a href="/mod/drivers-jobs-online-simulator/">DRIVERS JOBS ONLINE SIMULATOR</a></li><li><a href="/mod/off-the-road/">Off The Road</a></li><li><a href="/mod/hungry-shark-world/">Hungry Shark World</a></li></ul></details></nav>
 <!--/JD-SEO-LINKS-->
 </body>
 
