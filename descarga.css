@@ -681,13 +681,18 @@ body.light-mode ::placeholder{color:rgba(15,23,42,.45)}
 *{-webkit-tap-highlight-color:transparent}
 body *:not([class*='spin']):not([class*='load']):not(iframe){-webkit-backdrop-filter:none;backdrop-filter:none}
 
-/* redes sociales */
-html body :has(>.jdx-soc-k){background:linear-gradient(160deg,#101a33,#0b1122)!important;border:1px solid rgba(96,165,250,.55)!important;border-radius:22px!important;padding:16px 10px!important;box-shadow:0 0 18px rgba(59,130,246,.25)!important}
-html body .jdx-soc-k{color:#fff!important;font-size:15px!important;font-weight:800!important;letter-spacing:.02em!important;text-transform:none!important;justify-content:center;text-align:center;margin:0 0 12px!important;background:none!important;-webkit-text-fill-color:#fff}
+/* redes sociales: 2x2 rectangular, claro y oscuro */
+html body :has(>.jdx-soc-k){background:#0f172a!important;border:1px solid #2b3a57!important;border-radius:18px!important;padding:14px 12px!important;box-shadow:none!important}
+html body .jdx-soc-k{color:#f8fafc!important;-webkit-text-fill-color:currentColor!important;background:none!important;font-size:15px!important;font-weight:800!important;letter-spacing:0!important;text-transform:none!important;justify-content:center;text-align:center;margin:0 0 10px!important}
 html body .jdx-soc-k i{display:none!important}
-html body .jdx-soc-g{display:grid!important;grid-template-columns:repeat(4,1fr)!important;gap:8px!important}
-html body .jdx-soc-g .jdx-b{display:flex!important;flex-direction:column;align-items:center;gap:7px;min-width:0;padding:11px 2px!important;border-radius:16px!important;border:1.5px solid var(--c)!important;background:rgba(255,255,255,.06)!important;background:color-mix(in srgb,var(--c) 18%,transparent)!important;box-shadow:inset 0 0 10px color-mix(in srgb,var(--c) 35%,transparent)!important;color:#fff!important;font-size:11px!important;font-weight:700!important;text-decoration:none}
-html body .jdx-soc-g .jdx-b *{color:#fff}
-html body .jdx-soc-g .jdx-r{width:38px!important;height:38px!important;display:flex!important;align-items:center;justify-content:center;border-radius:50%!important;background:var(--c)!important;border:0!important;box-shadow:0 0 10px var(--c)!important}
+html body .jdx-soc-g{display:grid!important;grid-template-columns:1fr 1fr!important;gap:10px!important;width:100%!important;margin:0!important;padding:0!important;box-sizing:border-box!important}
+html body .jdx-soc-g .jdx-b{display:flex!important;flex-direction:row!important;align-items:center;justify-content:flex-start;gap:10px;min-width:0;height:52px;padding:0 10px!important;border-radius:12px!important;border:1.5px solid var(--c)!important;background:color-mix(in srgb,var(--c) 24%,#0f172a)!important;box-shadow:none!important;color:#f8fafc!important;font-size:13px!important;font-weight:700!important;text-decoration:none}
+html body .jdx-soc-g .jdx-b *{color:inherit}
+html body .jdx-soc-g .jdx-r{flex:none;width:34px!important;height:34px!important;display:flex!important;align-items:center;justify-content:center;border-radius:10px!important;background:var(--c)!important;color:#fff!important;border:0!important;box-shadow:none!important}
+html body .jdx-soc-g .jdx-r *{color:#fff!important}
 html body .jdx-soc-g .jdx-r::before,html body .jdx-soc-g .jdx-r::after{display:none!important}
-html body .jdx-soc-g{width:100%!important;margin:0!important;padding:0!important;box-sizing:border-box!important}
+:is(html.light-mode,body.light-mode) :has(>.jdx-soc-k){background:#fff!important;border-color:#cbdcfb!important}
+html:is(.light-mode,:has(body.light-mode)) body .jdx-soc-k{color:#0f172a!important}
+html:is(.light-mode,:has(body.light-mode)) body .jdx-soc-g .jdx-b{background:color-mix(in srgb,var(--c) 12%,#fff)!important;color:#0f172a!important}
+html:is(.light-mode,:has(body.light-mode)) body :has(>.jdx-soc-k){background:#fff!important;border-color:#cbdcfb!important}
+html body .jdx-soc-g .jdx-b{width:100%!important;max-width:none!important;justify-self:stretch!important;box-sizing:border-box!important;margin:0!important;flex:none!important}
