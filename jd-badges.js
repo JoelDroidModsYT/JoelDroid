@@ -2,13 +2,7 @@
 (function(){
   var list=document.getElementById('game-list'); if(!list) return;
   var DAY=864e5, queued=false;
-  function color(w){
-    w=w.toLowerCase();
-    if(w.indexOf('dinero')===0) return ['#16a34a','#fff'];
-    if(w.indexOf('moneda')===0) return ['#facc15','#1f2937'];
-    if(w.indexOf('compra')===0) return ['#38bdf8','#082f49'];
-    return ['#7c3aed','#fff'];
-  }
+  function tone(w){ w=w.toLowerCase(); return w.indexOf('dinero')===0?'din':w.indexOf('moneda')===0?'mon':w.indexOf('compra')===0?'com':'otr'; }
   function run(){
     queued=false;
     var games=(typeof siteState!=='undefined'&&siteState.gamesList)||window.__JD_STATIC_GAMES||[], map={};
@@ -21,11 +15,9 @@
       var o=b.dataset.orig, days=/new|nuevo/i.test(o)?7:(/upd|actualiz/i.test(o)?2:0);
       var word=String((g.features||[])[0]||'').trim().split(/\s+/)[0];
       var old=all&&days&&word&&g.timestamp>0&&Date.now()-g.timestamp>=days*DAY;
-      var text=old?word:o;
-      if(b.textContent===text) return;
-      b.textContent=text;
-      if(old){ var c=color(word); b.style.setProperty('background',c[0],'important'); b.style.setProperty('color',c[1],'important'); }
-      else b.setAttribute('style',b.dataset.css);
+      var text=old?word:o, c=old?tone(word):(/new|nuevo/i.test(o)?'new':'upd');
+      if(b.dataset.c!==c) b.dataset.c=c;
+      if(b.textContent!==text) b.textContent=text;
     });
   }
   function queue(){ if(!queued){ queued=true; requestAnimationFrame(run); } }
