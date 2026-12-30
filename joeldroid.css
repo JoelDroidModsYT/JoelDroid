@@ -2366,3 +2366,20 @@ html:is(.light-mode,:has(body.light-mode)) body :has(>.jdx-soc-k){background:#ff
 #game-list .jd-card .jd-upd-badge[data-c="com"]{--n:#0284c7}
 #game-list .jd-card .jd-upd-badge[data-c="otr"]{--n:#7c3aed}
 html body .jdx-soc-g .jdx-b{width:100%!important;max-width:none!important;justify-self:stretch!important;box-sizing:border-box!important;margin:0!important;flex:none!important}
+
+/* carrusel: deslizamiento libre con el dedo */
+#jd-reco,#jd-reco *{touch-action:pan-x pan-y pinch-zoom!important}
+#jd-reco{-webkit-overflow-scrolling:touch;scroll-behavior:auto}
+#jd-reco img{-webkit-user-drag:none;user-select:none}
+/* etiquetas ajustadas al texto, todas iguales */
+#game-list .jd-card .jd-mod-badge,#game-list .jd-card .jd-upd-badge{width:39px!important;height:13px!important;line-height:11px!important;font-size:6.8px!important;border-radius:5px!important;letter-spacing:-.01em!important;padding:0!important}
+#game-list .jd-card .jd-upd-badge,#game-list .jd-card .jd-upd-badge[data-c="upd"]{--n:#2547e8}
+#game-list .jd-card .jd-upd-badge.jd-pop-top,#game-list .jd-card .jd-upd-badge[data-c="top"]{--n:#ea580c;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:1px}
+#game-list .jd-card .jd-pop-top .jd-flame{width:8px!important;height:8px!important;flex:none;margin:0!important;position:static!important}
+/* cuatro columnas (Popular y Actualizados) */
+#game-list.jd-4col .jd-card .jd-mod-badge,#game-list.jd-4col .jd-card .jd-upd-badge{width:32px!important;height:12px!important;line-height:10px!important;font-size:5.8px!important;border-radius:4px!important;top:3px!important}
+#game-list.jd-4col .jd-card .jd-mod-badge{left:3px!important}
+#game-list.jd-4col .jd-card .jd-upd-badge{right:3px!important}
+#game-list.jd-4col .jd-card .jd-pop-top .jd-flame{width:6px!important;height:6px!important}
+/* más ancho útil para los nombres */
+#game-list .jd-info{padding-left:2px!important;padding-right:2px!important}

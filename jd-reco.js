@@ -3,7 +3,7 @@
   var el=document.getElementById('jd-reco'); if(!el) return;
   var KEY='jd_reco', URL_='https://gist.githubusercontent.com/JoelDroidModsYT/5981d391897fe461dc5ac9ba7303b8f2/raw/reco.json';
   var st=document.createElement('style');
-  st.textContent='#jd-reco{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;margin:2px 12px 0;scrollbar-width:none;grid-column:1/-1}#jd-reco[hidden]{display:none}'+
+  st.textContent='#jd-reco{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;overscroll-behavior-x:contain;margin:2px 12px 0;scrollbar-width:none;grid-column:1/-1}#jd-reco[hidden]{display:none}'+
     '#jd-reco button{flex:0 0 86%;height:128px;touch-action:manipulation;position:relative;scroll-snap-align:start;border:0;padding:0;border-radius:16px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(96,165,250,.45);background:#1e293b;color:#fff;text-align:left}'+
     '#jd-reco button:only-child{flex-basis:100%}'+
     '#jd-reco .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}'+
@@ -55,10 +55,12 @@
       list.forEach(function(x){ if(!x.img&&window.jdHydrateGame) jdHydrateGame(x.id,function(g){ var p=g&&g.screenshots&&g.screenshots[0]; if(p){ x.img=p; done(); } }); });
     })();
   }).catch(function(){});
-  var pause=0;
-  ['touchstart','touchmove','touchend'].forEach(function(n){el.addEventListener(n,function(e){e.stopPropagation();pause=Date.now()+6000;},{passive:true});});
+  /* automático, pero el dedo siempre manda */
+  var pause=0, finger=false;
+  el.addEventListener('touchstart',function(){ finger=true; el.scrollTo({left:el.scrollLeft,behavior:'instant'}); },{passive:true});
+  ['touchend','touchcancel'].forEach(function(n){ el.addEventListener(n,function(){ finger=false; pause=Date.now()+5000; },{passive:true}); });
   setInterval(function(){
-    if(document.hidden||Date.now()<pause||el.children.length<2||!el.offsetParent) return;
+    if(finger||document.hidden||Date.now()<pause||el.children.length<2||!el.offsetParent) return;
     var end=el.scrollLeft+el.clientWidth>=el.scrollWidth-10;
     el.scrollTo({left:end?0:el.scrollLeft+el.firstElementChild.offsetWidth+10,behavior:'smooth'});
   },3500);
