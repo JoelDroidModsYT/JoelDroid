@@ -1537,6 +1537,7 @@ function renderGames(){
   }
 
   _gamesFiltered = games;
+  if(window.jdViewSync) window.jdViewSync();
   _gamesPage = 0;
   _gamesPageSize = _jdCalcPageSize();
   _jdApplyGridMode();
