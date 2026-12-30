@@ -25,6 +25,7 @@
   window.jdViewSync=function(){
     var all=(typeof currentFilter==='undefined'||currentFilter==='all')&&!(typeof searchQuery!=='undefined'&&searchQuery);
     document.body.classList.toggle('jd-noreco',!all);
+    if(window.jdBadges) jdBadges();
     var h=document.querySelector('h2.jd-all:not(.jd-top-title)');
     var n=((typeof siteState!=='undefined'&&siteState.gamesList)||[]).filter(function(g){return g.visible!==false;}).length;
     if(h&&n) h.textContent='Todos los juegos ('+n+')';

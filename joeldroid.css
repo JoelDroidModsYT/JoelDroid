@@ -2314,3 +2314,14 @@ nav .lang-container>button,nav .lang-container~button{width:34px!important;heigh
 #game-list .jd-date{margin-bottom:4px!important}
 
 body.jd-noreco #jd-reco,body.jd-noreco h2.jd-all{display:none!important}
+/* etiqueta de tamaño fijo y en una línea */
+#game-list .jd-upd-badge{box-sizing:border-box!important;width:54px!important;height:17px!important;padding:0 2px!important;display:block!important;line-height:17px!important;font-size:8px!important;letter-spacing:0!important;text-align:center!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis;text-transform:uppercase;text-shadow:none!important}
+/* botón de descarga ajustado al texto, pegado a la fecha */
+#game-list .jd-info{display:flex!important;flex-direction:column!important;flex:1 1 auto!important;padding-bottom:4px!important}
+#game-list .jd-mod-label{margin-top:auto!important}
+#game-list .jd-date{margin-bottom:0!important}
+#game-list .jd-btn{align-self:center!important;width:auto!important;max-width:100%;height:19px!important;margin:2px 0 0!important;padding:0 7px!important;border-radius:7px!important;color:#fff!important;text-shadow:none!important;box-shadow:none!important}
+#game-list .jd-btn *{color:#fff!important;text-shadow:none!important}
+/* título pegado a los recomendados */
+#jd-reco{margin-bottom:0!important}
+h2.jd-all:not(.jd-top-title){margin-top:1px!important;margin-bottom:2px!important;line-height:1.15!important}
