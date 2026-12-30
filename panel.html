@@ -206,7 +206,24 @@ body{
 .upd-row button{border:none;background:rgba(239,68,68,.18);color:#f87171;border-radius:8px;padding:3px 8px;cursor:pointer}
 .upd-badge{display:none;margin-left:5px;background:#facc15;color:#000;border-radius:99px;padding:0 6px;font-size:10px}
 </style>
-<style>html,body{max-width:100%;overflow-x:hidden}*{min-width:0}img,svg,table{max-width:100%}input,select,textarea{font-size:16px!important}button{min-height:40px}.upd-card{overflow-wrap:anywhere}</style>
+<style>
+html,body{overflow-x:hidden}
+#jd-top h2{font-size:17px;margin-bottom:10px}
+#jd-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#jd-acts>button{display:flex!important;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:44px;padding:8px!important;margin:0!important;border-radius:12px!important;font-size:11px!important;line-height:1.25;letter-spacing:.02em!important;box-shadow:none!important;white-space:normal;text-align:center}
+#jd-acts>button:last-child:nth-child(odd){grid-column:1/-1}
+#stats-metrics-row>div{min-width:0;padding:8px 4px!important;text-align:center}
+#stat-today,#stat-month,#stat-total{font-size:16px!important;white-space:nowrap}
+#game-editor-modal .ged-input{font-size:13px!important}
+#game-editor-modal .ged-header{padding:14px 16px 10px}
+#game-editor-modal .ged-body{padding:12px}
+#game-editor-modal .ged-actions{background:#0a0e1a;padding:10px 14px}
+#game-editor-modal .ged-btn-save{font-size:11px;letter-spacing:.05em}
+#jd-rp{background:#0b1220;border:1px solid #334155;border-radius:16px;padding:14px;color:#e2e8f0;font-size:12px}
+#jd-rp select,#jd-rp input[type=url]{width:100%;margin-top:6px;padding:9px;border-radius:9px;background:#020617;border:1px solid #334155;color:#fff;font-size:12px}
+#jd-rp fieldset{border:0;border-top:1px solid #1e293b;margin-top:10px;padding:10px 0 0}
+#jd-rp button{width:100%;margin-top:12px;padding:12px;border:0;border-radius:11px;background:#38bdf8;color:#04121f;font-weight:800}
+</style>
 </head>
 <body>
 
@@ -246,9 +263,7 @@ body{
   </div>
 
   <div class="max-w-md mx-auto space-y-6">
-    <div class="flex justify-between items-center">
-      <h2 class="text-xl font-black uppercase text-white">Admin Panel</h2>
-      <div class="flex gap-2">
+    <div id="jd-top"><h2 class="text-xl font-black uppercase text-white">Admin Panel</h2><div id="jd-acts">
         <button onclick="jdOpenComments()" class="flex items-center gap-1.5 text-white px-3 py-2 rounded-xl text-xs font-black uppercase" style="background:linear-gradient(135deg,#8b5cf6,#6d28d9);">💬 Comentarios</button>
         <button onclick="jdOpenUpdReports()" class="flex items-center gap-1.5 text-white px-3 py-2 rounded-xl text-xs font-black uppercase" style="background:linear-gradient(135deg,#f59e0b,#d97706);">📩 Actualizaciones<span id="upd-badge" class="upd-badge">0</span></button>
         <button onclick="openEmailPanel()" class="flex items-center gap-1.5 text-white px-3 py-2 rounded-xl text-xs font-black uppercase" style="background:linear-gradient(135deg,#dc2626,#b91c1c);box-shadow:0 0 10px rgba(220,38,38,.4)">
@@ -260,6 +275,7 @@ body{
     </div>
 
     <div class="space-y-4">
+<div id="jd-rp"></div>
 
       <!-- ═══ ESTADÍSTICAS EN TIEMPO REAL ═══ -->
       <div class="space-y-2 p-4 border rounded-xl" style="border-color:rgba(96,165,250,.4);background:rgba(96,165,250,.04)">
@@ -2579,7 +2595,7 @@ function jdLoadUpdReports(){
     var h='<p class="upd-h">🔥 Más pedidos</p>'+top.map(function(t,i){ return '<div class="upd-top"><span>'+(i+1)+'. '+_jdEscP(t.name)+'</span><b>'+t.n+'</b></div>'; }).join('');
     h+='<p class="upd-h" style="margin-top:14px">📩 Reportes ('+arr.length+')</p>';
     h+=arr.map(function(o){
-      var dt=(o.ts&&o.ts.toMillis)?new Date(o.ts.toMillis()).toLocaleString('es'):'—';
+      var dt=_jdTime(o)?new Date(_jdTime(o)).toLocaleString('es'):'Sin fecha';
       var url=/^https?:\/\//i.test(o.url||'')?'<a href="'+_jdEscP(o.url)+'" target="_blank" rel="noopener noreferrer">'+_jdEscP(o.url.slice(0,60))+'</a>':'<i style="opacity:.4">sin URL</i>';
       return '<div class="upd-card"><div class="upd-row"><b>'+_jdEscP(o.gameName||'?')+'</b><span>'+dt+'</span></div>'+
         '<div class="upd-row"><span>Pide versión: <b style="color:#4ade80">'+_jdEscP(o.version||'?')+'</b></span><span>En el sitio: '+_jdEscP(o.siteVersion||'—')+'</span></div>'+
@@ -2682,17 +2698,18 @@ function _getAuthUsers(){ return _jdUsersRows.filter(function(u){return u.email&
 
 /* ── Moderar comentarios ── */
 var _jdCmLive=null;
-function jdOpenComments(){ if(!_jdCmLive&&_db){ _jdCmLive=_db.collection('comments').orderBy('ts','desc').limit(1).onSnapshot(function(){ var x=document.getElementById('cm-modal'); if(x&&x.style.display!=='none') jdLoadComments(); },function(){ _jdCmLive=null; }); } var m=document.getElementById('cm-modal'); if(!m) return; m.style.display='flex'; jdLoadComments(); }
+function jdOpenComments(){ if(!_jdCmLive&&_db){ _jdCmLive=_db.collection('comments').onSnapshot(function(){ var x=document.getElementById('cm-modal'); if(x&&x.style.display!=='none') jdLoadComments(); },function(){ _jdCmLive=null; }); } var m=document.getElementById('cm-modal'); if(!m) return; m.style.display='flex'; jdLoadComments(); }
+function _jdTime(o){ var v=o.ts||o.createdAt||o.timestamp||o.date; if(!v) return 0; if(v.toMillis) return v.toMillis(); if(v.seconds) return v.seconds*1000; var n=Number(v); if(n) return n<1e12?n*1000:n; return Date.parse(v)||0; }
 function jdCloseComments(){ var m=document.getElementById('cm-modal'); if(m) m.style.display='none'; }
 function jdLoadComments(){
   var box=document.getElementById('cm-list'); if(!box||!_db) return; box.innerHTML='<p style="opacity:.5;font-size:11px;padding:12px">Cargando…</p>';
   var _uP=(_jdUsersPriv||!_jdUsersRows.length)?(_jdUsersPriv?_jdFetchUsersRows().catch(function(){}):Promise.resolve()):Promise.resolve();
-  _uP.then(function(){ return _db.collection('comments').orderBy('ts','desc').limit(300).get(); }).then(function(snap){
+  _uP.then(function(){ return _db.collection('comments').get(); }).then(function(snap){
     var arr=[]; snap.forEach(function(d){ var o=d.data(); if(o.gameId==='__req__'||o.kind==='diag') return; o._id=d.id; arr.push(o); });
-    arr.sort(function(a,b){ return ((b.ts&&b.ts.toMillis)?b.ts.toMillis():0)-((a.ts&&a.ts.toMillis)?a.ts.toMillis():0); });
+    arr.sort(function(a,b){ return _jdTime(b)-_jdTime(a); });
     if(!arr.length){ box.innerHTML='<p style="opacity:.5;font-size:11px;padding:16px;text-align:center">No hay comentarios.</p>'; return; }
     var games={}; (siteState.gamesList||[]).forEach(function(g){ games[String(g.id)]=g.name; });
-    box.innerHTML=arr.map(function(o){
+    box.innerHTML='<p style="font-size:11px;padding:8px;color:#94a3b8">'+arr.length+' comentarios, del más reciente al más antiguo</p>'+arr.map(function(o){
       var dt=(o.ts&&o.ts.toMillis)?new Date(o.ts.toMillis()).toLocaleString('es'):'—';
       var _nm=String(o.name||'').toLowerCase(), _uid=String(o.uid||o.userId||'');
       var _u=_jdUsersRows.filter(function(r){ return (_uid&&r.uid===_uid)||(r.username&&r.username.toLowerCase()===_nm.split('@')[0]); })[0];
@@ -2849,5 +2866,6 @@ window.addEventListener('DOMContentLoaded',function(){
 </script>
 <div id="upd-modal" role="dialog" aria-modal="true"><div class="upd-box"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h3 style="font-size:14px;font-weight:900;margin:0">📩 Actualizaciones pedidas</h3><div style="display:flex;gap:6px"><button onclick="jdLoadUpdReports()" class="usr-mini">↻</button><button onclick="jdCloseUpdReports()" class="usr-mini">✕</button></div></div><div id="upd-list"></div></div></div>
 <div id="cm-modal" style="position:fixed;inset:0;z-index:9999;background:rgba(2,6,23,.78);display:none;align-items:center;justify-content:center;padding:14px"><div class="upd-box"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h3 style="font-size:14px;font-weight:900;margin:0">💬 Comentarios</h3><div style="display:flex;gap:6px"><button onclick="jdLoadComments()" class="usr-mini">↻</button><button onclick="jdCloseComments()" class="usr-mini">✕</button></div></div><div id="cm-list"></div></div></div>
+<script src="jd-reco-panel.js?v=1"></script>
 </body>
 </html>
