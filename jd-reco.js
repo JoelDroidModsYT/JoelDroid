@@ -3,20 +3,21 @@
   var el=document.getElementById('jd-reco'); if(!el) return;
   var KEY='jd_reco', URL_='https://gist.githubusercontent.com/JoelDroidModsYT/5981d391897fe461dc5ac9ba7303b8f2/raw/reco.json';
   var st=document.createElement('style');
-  st.textContent='#jd-reco{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;margin:8px 12px;scrollbar-width:none;grid-column:1/-1}#jd-reco[hidden]{display:none}'+
-    '#jd-reco button{flex:0 0 86%;height:128px;touch-action:manipulation;position:relative;scroll-snap-align:start;border:0;padding:0;border-radius:16px;overflow:hidden;background:#1e293b;color:#fff;text-align:left}'+
+  st.textContent='#jd-reco{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;margin:2px 12px 0;scrollbar-width:none;grid-column:1/-1}#jd-reco[hidden]{display:none}'+
+    '#jd-reco button{flex:0 0 86%;height:128px;touch-action:manipulation;position:relative;scroll-snap-align:start;border:0;padding:0;border-radius:16px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(96,165,250,.45);background:#1e293b;color:#fff;text-align:left}'+
     '#jd-reco button:only-child{flex-basis:100%}'+
     '#jd-reco .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}'+
-    '#jd-reco .top{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:8px;padding:8px 10px 20px;background:linear-gradient(rgba(0,0,0,.8),transparent);font-weight:800;font-size:13px}'+
-    '#jd-reco .top img{width:34px;height:34px;border-radius:9px}'+
-    '#jd-reco .go{position:absolute;right:8px;bottom:8px;padding:6px 12px;border-radius:999px;background:#38bdf8;color:#04121f;font-size:11px;font-weight:800}';
+    '#jd-reco .top{position:absolute;left:6px;top:6px;max-width:calc(100% - 12px);display:flex;align-items:center;gap:6px;padding:3px 9px 3px 3px;border-radius:10px;background:rgba(15,23,42,.82);font-weight:700;font-size:11px;white-space:nowrap;overflow:hidden}'+
+    '#jd-reco .top img{width:22px;height:22px;border-radius:7px;flex:none}'+
+    '#jd-reco .top span{overflow:hidden;text-overflow:ellipsis}'+
+    '#jd-reco .go{position:absolute;right:7px;bottom:7px;padding:4px 10px;border-radius:999px;background:#2563eb;color:#fff;font-size:10px;font-weight:800}';
   document.head.appendChild(st);
-  var title=document.createElement('h2'); title.className='jd-all'; title.hidden=true; title.textContent='⭐ Los mejores juegos MOD recomendados'; el.parentNode.insertBefore(title,el);
+  var title=document.createElement('h2'); title.className='jd-all'; title.hidden=true; title.className='jd-all jd-top-title'; title.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="#f59e0b" aria-hidden="true"><path d="M12 2l3 6.3 6.9 1-5 4.8 1.2 6.9L12 17.8 5.9 21l1.2-6.9-5-4.8 6.9-1z"/></svg><span>Los mejores juegos MOD recomendados</span>'; el.parentNode.insertBefore(title,el);
   var esc=function(x){return String(x==null?'':x).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');};
   function paint(list){
     title.hidden=!list.length;
     el.hidden=!list.length;
-    el.innerHTML=list.map(function(x){return '<button type="button" data-id="'+esc(x.id)+'">'+(x.img?'<img class="bg" alt="" src="'+esc(x.img)+'">':'')+'<span class="top"><img alt="" src="'+esc(x.icon)+'">'+esc(x.name)+'</span><span class="go">Ver juego</span></button>';}).join('');
+    el.innerHTML=list.map(function(x){return '<button type="button" data-id="'+esc(x.id)+'">'+(x.img?'<img class="bg" alt="" src="'+esc(x.img)+'">':'')+'<span class="top"><img alt="" src="'+esc(x.icon)+'">'+'<span>'+esc(x.name)+'</span></span><span class="go">Ver juego</span></button>';}).join('');
   }
   el.addEventListener('click',function(e){var b=e.target.closest('button');if(b&&window.showDetail)showDetail(b.dataset.id);});
   try{ paint(JSON.parse(localStorage.getItem(KEY))||[]); }catch(e){}
