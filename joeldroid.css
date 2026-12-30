@@ -2307,3 +2307,8 @@ nav .lang-container>button,nav .lang-container~button{width:34px!important;heigh
 .jd-all:not(.jd-top-title){margin-bottom:3px!important}
 .jd-top-title+#jd-reco+.jd-all{margin-bottom:3px!important}
 #game-list{margin-top:0!important;padding-top:0!important}
+
+/* nombres completos en las tarjetas */
+#game-list .jd-name{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere;display:block!important;-webkit-line-clamp:unset!important;max-height:none!important}
+#game-list .jd-btn{margin-top:auto!important}
+#game-list .jd-date{margin-bottom:4px!important}

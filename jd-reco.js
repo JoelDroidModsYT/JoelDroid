@@ -11,12 +11,14 @@
     '#jd-reco .top img{width:22px;height:22px;border-radius:7px;flex:none}'+
     '#jd-reco .top span{overflow:hidden;text-overflow:ellipsis}'+
     '#jd-reco .go{position:absolute;right:7px;bottom:7px;padding:4px 10px;border-radius:999px;background:#2563eb;color:#fff;font-size:10px;font-weight:800}';
-  st.textContent+='#jd-reco button{display:flex;background:#111c33}'+
-    '#jd-reco .bg{position:static;order:2;flex:0 1 auto;width:228px;max-width:76%;height:calc(100% - 8px);object-fit:contain;margin:4px 4px 4px auto;border-radius:6px;background:#0b1220}'+
-    '#jd-reco .top{position:static;order:1;flex:1;min-width:0;max-width:none;height:100%;flex-direction:column;align-items:flex-start;gap:4px;padding:7px 6px 34px;background:none;white-space:normal}'+
-    '#jd-reco .top img{width:30px;height:30px}'+
-    '#jd-reco .top span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;line-height:1.25;text-overflow:clip}'+
-    '#jd-reco .go{left:6px;right:auto;bottom:7px;padding:4px 8px;white-space:nowrap}';
+  st.textContent+='#jd-reco button{display:flex;flex-direction:column;height:auto;align-self:stretch;background:#111c33;color:#fff;box-shadow:none;border:1px solid #2b3a57}'+
+    '#jd-reco .bg{position:static;order:1;display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:contain;background:#0b1220}'+
+    '#jd-reco .top{position:static;order:2;flex:1;width:100%;max-width:none;box-sizing:border-box;min-height:46px;padding:6px 88px 6px 7px;border-radius:0;background:none;white-space:normal;font-size:12px}'+
+    '#jd-reco .top img{width:32px;height:32px}'+
+    '#jd-reco .top span{overflow:visible;line-height:1.25}'+
+    '#jd-reco .go{right:8px;bottom:9px;padding:7px 12px;font-size:11px}'+
+    '.light-mode #jd-reco button{background:#fff;color:#0f172a;border-color:#cbdcfb}'+
+    '.light-mode #jd-reco .bg{background:#e2e8f0}';
   document.head.appendChild(st);
   var title=document.createElement('h2'); title.className='jd-all'; title.hidden=true; title.className='jd-all jd-top-title'; title.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="#f59e0b" aria-hidden="true"><path d="M12 2l3 6.3 6.9 1-5 4.8 1.2 6.9L12 17.8 5.9 21l1.2-6.9-5-4.8 6.9-1z"/></svg><span>Los mejores juegos MOD recomendados</span>'; el.parentNode.insertBefore(title,el);
   var esc=function(x){return String(x==null?'':x).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');};
