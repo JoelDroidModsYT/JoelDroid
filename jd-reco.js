@@ -23,7 +23,7 @@
   var title=document.createElement('h2'); title.className='jd-all'; title.hidden=true; title.className='jd-all jd-top-title'; title.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="#f59e0b" aria-hidden="true"><path d="M12 2l3 6.3 6.9 1-5 4.8 1.2 6.9L12 17.8 5.9 21l1.2-6.9-5-4.8 6.9-1z"/></svg><span>Los mejores juegos MOD recomendados</span>'; el.parentNode.insertBefore(title,el);
   /* solo en Inicio/Todo sin búsqueda; y contador de juegos */
   window.jdViewSync=function(){
-    var all=(typeof currentFilter==='undefined'||currentFilter==='all')&&!(typeof searchQuery!=='undefined'&&searchQuery);
+    var all=(typeof currentFilter==='undefined'||currentFilter==='all')&&!(typeof _jdExpandedGrid!=='undefined'&&_jdExpandedGrid)&&!(typeof searchQuery!=='undefined'&&searchQuery);
     document.body.classList.toggle('jd-noreco',!all);
     if(window.jdBadges) jdBadges();
     var h=document.querySelector('h2.jd-all:not(.jd-top-title)');
