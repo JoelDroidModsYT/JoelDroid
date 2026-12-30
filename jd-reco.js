@@ -3,8 +3,8 @@
   var el=document.getElementById('jd-reco'); if(!el) return;
   var KEY='jd_reco', URL_='https://firestore.googleapis.com/v1/projects/joeldroid-mods/databases/(default)/documents/siteConfig/recommended?key=AIzaSyD1-2HWci10K1klI7AqS-t1D0LfI_0FV9M';
   var st=document.createElement('style');
-  st.textContent='#jd-reco{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:8px 12px;scrollbar-width:none;grid-column:1/-1}#jd-reco[hidden]{display:none}'+
-    '#jd-reco button{flex:0 0 84%;height:128px;position:relative;scroll-snap-align:start;border:0;padding:0;border-radius:16px;overflow:hidden;background:#1e293b;color:#fff;text-align:left}'+
+  st.textContent='#jd-reco{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;margin:8px 12px;scrollbar-width:none;grid-column:1/-1}#jd-reco[hidden]{display:none}'+
+    '#jd-reco button{flex:0 0 86%;height:156px;touch-action:manipulation;position:relative;scroll-snap-align:start;border:0;padding:0;border-radius:16px;overflow:hidden;background:#1e293b;color:#fff;text-align:left}'+
     '#jd-reco .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}'+
     '#jd-reco .top{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:8px;padding:8px 10px 20px;background:linear-gradient(rgba(0,0,0,.8),transparent);font-weight:800;font-size:13px}'+
     '#jd-reco .top img{width:34px;height:34px;border-radius:9px}'+
@@ -21,18 +21,20 @@
     var c=d?JSON.parse(d.fields.json.stringValue):{on:false,items:[]}, tries=0;
     (function wait(){
       var gs=(typeof siteState!=='undefined'&&siteState.gamesList)||[];
-      if(c.on&&!gs.length){ if(tries++<60) setTimeout(wait,500); return; }
-      var list=!c.on?[]:c.items.map(function(it){
+      if(!gs.length){ if(tries++<60) setTimeout(wait,500); return; }
+      var list=(c.items||[]).map(function(it){
+        if(c.on===false||it.show===false) return null;
         var g=gs.find(function(x){return String(x.id)===it.gid&&x.visible!==false;}); if(!g) return null;
-        var icon=it.icon||g.thumb||'';
-        return {id:it.gid,name:g.name,img:it.img,icon:window.jdIcon?jdIcon(icon):icon};
+        var icon=g.thumb||'';
+        return {id:it.gid,name:g.name,img:it.img||(g.screenshots||[])[0]||'',icon:window.jdIcon?jdIcon(icon):icon};
       }).filter(Boolean);
-      paint(list);
-      try{ localStorage.setItem(KEY,JSON.stringify(list)); }catch(e){}
+      var done=function(){ paint(list); try{ localStorage.setItem(KEY,JSON.stringify(list)); }catch(e){} };
+      done();
+      list.forEach(function(x){ if(!x.img&&window.jdHydrateGame) jdHydrateGame(x.id,function(g){ var p=g&&g.screenshots&&g.screenshots[0]; if(p){ x.img=p; done(); } }); });
     })();
   }).catch(function(){});
   var pause=0;
-  el.addEventListener('touchstart',function(){pause=Date.now()+8000;},{passive:true});
+  ['touchstart','touchmove','touchend'].forEach(function(n){el.addEventListener(n,function(e){e.stopPropagation();pause=Date.now()+6000;},{passive:true});});
   if(!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)) setInterval(function(){
     if(document.hidden||Date.now()<pause||el.children.length<2||!el.offsetParent) return;
     var end=el.scrollLeft+el.clientWidth>=el.scrollWidth-10;

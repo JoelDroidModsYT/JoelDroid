@@ -2251,3 +2251,19 @@ header,header *,#game-list *,#detail-view *{backdrop-filter:none!important;-webk
 #game-list .jd-card *:not([class*="skeleton"]){animation-iteration-count:1!important}
 #game-list .jd-card{content-visibility:auto;contain-intrinsic-size:auto 230px}
 .jd-trust{margin:8px 12px;font-size:12px;line-height:1.45;color:#94a3b8;grid-column:1/-1}
+
+.jd-all{grid-column:1/-1;margin:14px 12px 8px;font-size:15px;font-weight:800;color:#f1f5f9}
+#game-list .jd-card{background:#111a2e;border:1px solid #26344f;border-radius:16px;overflow:hidden}
+#game-list .jd-name{font-weight:800;color:#f8fafc}
+#game-list .jd-btn{background:#2563eb;color:#fff;border:0;border-radius:10px;min-height:34px}
+/* comentarios y estrellas */
+#detail-view .jd-rc-shell{background:#0f172a;border:1px solid #2b3a57;border-radius:18px;padding:14px}
+#detail-view .jd-rc-title{font-size:17px;font-weight:800;color:#f8fafc}
+#detail-view .jd-rc-composer{display:flex;align-items:flex-end;gap:8px;background:#1e293b;border:1px solid #475569;border-radius:16px;padding:8px}
+#detail-view #jd-rc-input{flex:1;min-width:0;min-height:44px;padding:11px 8px!important;font-size:14px;line-height:1.5;background:transparent;color:#fff;border:0}
+#detail-view #jd-rc-input::placeholder{color:#b6c2d6;opacity:1}
+#detail-view .jd-rc-send{flex:none;min-width:44px;height:44px;border-radius:12px;background:#38bdf8;color:#04121f}
+#detail-view .jd-rc-star{font-size:32px;min-width:44px;min-height:44px;transition:transform .15s}
+#detail-view .jd-rc-star:active{transform:scale(1.25)}
+#detail-view .jd-rate-vote{background:#111c33;border-radius:14px;padding:12px;text-align:center}
+#detail-view .jd-rate-big{font-size:40px;font-weight:900;color:#fbbf24}

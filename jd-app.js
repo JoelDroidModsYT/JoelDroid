@@ -3546,7 +3546,7 @@ function _updateDetCommentUI(){
   var call=document.getElementById('jd-rc-auth-call');
   if(root) root.classList.toggle('jd-rc-locked',!ok);
   if(call) call.style.display=ok?'none':'';
-  if(inp){ inp.readOnly=!ok; inp.placeholder=ok?'Comenta aquí con respeto...':'Inicia sesión para comentar...'; }
+  if(inp){ inp.readOnly=!ok; inp.placeholder=ok?'Comenta aquí con respeto...':'¿Qué te pareció este juego?'; }
   if(pill){ pill.classList.toggle('on',ok); pill.textContent=ok?('✅ '+u.name):'🔐 Sesión requerida'; }
   if(av){ if(ok){ av.innerHTML=jdAvatarSvg(u.avatar); av.classList.add('jd-rc-avatar-robot'); } else { av.classList.remove('jd-rc-avatar-robot'); av.textContent='JD'; } }
   if(sub) sub.textContent=ok?'Tu cuenta está lista para participar en este mod.':'Entra con tu cuenta para puntuar, dar like y comentar este mod.';

@@ -224,6 +224,7 @@ html,body{overflow-x:hidden}
 #jd-rp fieldset{border:0;border-top:1px solid #1e293b;margin-top:10px;padding:10px 0 0}
 #jd-rp button{width:100%;margin-top:12px;padding:12px;border:0;border-radius:11px;background:#38bdf8;color:#04121f;font-weight:800}
 </style>
+<style>#jd-acts>button{flex-direction:column;gap:2px!important;overflow:hidden}#jd-acts #upd-badge{position:static!important;margin:2px 0 0!important}</style>
 </head>
 <body>
 
@@ -2617,7 +2618,7 @@ function _jdDeriveAes(pass,salt){
 }
 function jdUsersSetup(){
   var p1=document.getElementById('usr-pass1').value, p2=document.getElementById('usr-pass2').value, msg=document.getElementById('usr-msg');
-  if(p1.length<8){ msg.textContent='Mínimo 8 caracteres.'; return; } if(p1!==p2){ msg.textContent='Las contraseñas no coinciden.'; return; }
+  if(p1.length<6){ msg.textContent='Mínimo 6 caracteres.'; return; } if(p1!==p2){ msg.textContent='Las contraseñas no coinciden.'; return; }
   if(!_db||!_isAdmin()){ msg.textContent='Inicia sesión como admin.'; return; }
   msg.textContent='Creando clave…';
   var salt=crypto.getRandomValues(new Uint8Array(16)), iv=crypto.getRandomValues(new Uint8Array(12)), kp;
@@ -2660,11 +2661,11 @@ function jdRenderUsersTab(){
   restore.then(function(){ return _db.collection('siteConfig').doc('usersKey').get(); }).then(function(kd){
     if(!kd.exists){
       box.innerHTML='<div class="usr-note"><b>Primera vez:</b> crea una contraseña para proteger los correos. Se guardan <b>cifrados</b>: ni el público ni Firebase los ven; solo tú con esta contraseña.<br><br>⚠️ No la pierdas. (Además, todos los correos quedan siempre en Firebase → Authentication.)</div>'+
-        '<input id="usr-pass1" type="password" class="ged-input" placeholder="Contraseña (mín. 8)" style="margin-bottom:6px"><input id="usr-pass2" type="password" class="ged-input" placeholder="Repetir contraseña" style="margin-bottom:8px"><button class="usr-btn" onclick="jdUsersSetup()">🔐 Crear clave de usuarios</button><p id="usr-msg" class="usr-msg"></p>';
+        '<input id="usr-pass1" type="password" class="ged-input" placeholder="La misma contraseña de tu panel" style="margin-bottom:6px"><input id="usr-pass2" type="password" class="ged-input" placeholder="Repetir contraseña" style="margin-bottom:8px"><button class="usr-btn" onclick="jdUsersSetup()">🔐 Crear clave de usuarios</button><p id="usr-msg" class="usr-msg"></p>';
       return;
     }
     if(!_jdUsersPriv){
-      box.innerHTML='<div class="usr-note">Escribe tu contraseña para ver los correos de tus usuarios.</div><input id="usr-pass1" type="password" class="ged-input" placeholder="Contraseña" style="margin-bottom:8px" onkeydown="if(event.key===\'Enter\')jdUsersUnlock()"><button class="usr-btn" onclick="jdUsersUnlock()">🔓 Desbloquear</button><p id="usr-msg" class="usr-msg"></p>';
+      box.innerHTML='<div class="usr-note">Escribe tu contraseña para ver los correos de tus usuarios.</div><input id="usr-pass1" type="password" class="ged-input" placeholder="La misma contraseña de tu panel" style="margin-bottom:8px" onkeydown="if(event.key===\'Enter\')jdUsersUnlock()"><button class="usr-btn" onclick="jdUsersUnlock()">🔓 Desbloquear</button><p id="usr-msg" class="usr-msg"></p>';
       return;
     }
     box.innerHTML='<div class="usr-note">Cargando usuarios…</div>';
@@ -2866,6 +2867,6 @@ window.addEventListener('DOMContentLoaded',function(){
 </script>
 <div id="upd-modal" role="dialog" aria-modal="true"><div class="upd-box"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h3 style="font-size:14px;font-weight:900;margin:0">📩 Actualizaciones pedidas</h3><div style="display:flex;gap:6px"><button onclick="jdLoadUpdReports()" class="usr-mini">↻</button><button onclick="jdCloseUpdReports()" class="usr-mini">✕</button></div></div><div id="upd-list"></div></div></div>
 <div id="cm-modal" style="position:fixed;inset:0;z-index:9999;background:rgba(2,6,23,.78);display:none;align-items:center;justify-content:center;padding:14px"><div class="upd-box"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h3 style="font-size:14px;font-weight:900;margin:0">💬 Comentarios</h3><div style="display:flex;gap:6px"><button onclick="jdLoadComments()" class="usr-mini">↻</button><button onclick="jdCloseComments()" class="usr-mini">✕</button></div></div><div id="cm-list"></div></div></div>
-<script src="jd-reco-panel.js?v=1"></script>
+<script src="jd-reco-panel.js?v=2"></script>
 </body>
 </html>
