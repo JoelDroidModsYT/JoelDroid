@@ -2302,3 +2302,8 @@ nav .lang-container>button,nav .lang-container~button{width:34px!important;heigh
 #game-list .jd-btn{margin:4px 0 0!important;min-height:0!important;height:24px!important;padding:0 4px!important;border-radius:8px!important}
 #game-list .jd-card{contain-intrinsic-size:auto 180px}
 #game-list .jd-btn:not([style*="none"]){display:flex!important;align-items:center;justify-content:center;gap:4px}
+
+/* tarjetas pegadas al título */
+.jd-all:not(.jd-top-title){margin-bottom:3px!important}
+.jd-top-title+#jd-reco+.jd-all{margin-bottom:3px!important}
+#game-list{margin-top:0!important;padding-top:0!important}
