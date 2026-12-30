@@ -677,3 +677,6 @@ body.light-mode ::placeholder{color:rgba(15,23,42,.45)}
 /* ══ TABLET y PC (>=768px de ancho Y >=600px de alto). Celulares no reciben nada de esto. ══ */
 @media (min-width:768px) and (min-height:600px){ :root{--jd-z:1.12} .dl-body{zoom:var(--jd-z)} }
 @media (min-width:1100px) and (min-height:600px){ :root{--jd-z:1.25} }
+
+*{-webkit-tap-highlight-color:transparent}
+body *:not([class*='spin']):not([class*='load']):not(iframe){-webkit-backdrop-filter:none;backdrop-filter:none}
