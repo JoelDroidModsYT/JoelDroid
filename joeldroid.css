@@ -2253,9 +2253,13 @@ header,header *,#game-list *,#detail-view *{backdrop-filter:none!important;-webk
 .jd-trust{margin:8px 12px;font-size:12px;line-height:1.45;color:#94a3b8;grid-column:1/-1}
 
 .jd-all{grid-column:1/-1;margin:14px 12px 8px;font-size:15px;font-weight:800;color:#f1f5f9}
+/* tarjetas: solo colores y bordes, el tamaño es el original */
 #game-list .jd-card{background:#111a2e;border:1px solid #26344f;border-radius:16px;overflow:hidden}
-#game-list .jd-name{font-weight:800;color:#f8fafc}
-#game-list .jd-btn{background:#2563eb;color:#fff;border:0;border-radius:10px;min-height:34px}
+#game-list .jd-name{color:#f8fafc}
+#game-list .jd-btn{background:#2563eb;color:#fff;border:0;border-radius:10px}
+.light-mode .jd-all{color:#0f172a}
+.light-mode #game-list .jd-card{background:#fff;border-color:#cbdcfb;box-shadow:0 4px 12px rgba(15,23,42,.08)}
+.light-mode #game-list .jd-name{color:#0f172a}
 /* comentarios y estrellas */
 #detail-view .jd-rc-shell{background:#0f172a;border:1px solid #2b3a57;border-radius:18px;padding:14px}
 #detail-view .jd-rc-title{font-size:17px;font-weight:800;color:#f8fafc}
@@ -2267,3 +2271,13 @@ header,header *,#game-list *,#detail-view *{backdrop-filter:none!important;-webk
 #detail-view .jd-rc-star:active{transform:scale(1.25)}
 #detail-view .jd-rate-vote{background:#111c33;border-radius:14px;padding:12px;text-align:center}
 #detail-view .jd-rate-big{font-size:40px;font-weight:900;color:#fbbf24}
+
+/* modo claro: comentarios y estrellas */
+.light-mode #detail-view .jd-rc-shell{background:#fff;border-color:#cbdcfb}
+.light-mode #detail-view .jd-rc-title{color:#0f172a}
+.light-mode #detail-view .jd-rc-composer{background:#f1f5f9;border-color:#94a3b8}
+.light-mode #detail-view #jd-rc-input{color:#0f172a}
+.light-mode #detail-view #jd-rc-input::placeholder{color:#475569}
+.light-mode #detail-view .jd-rc-send{background:#2563eb;color:#fff}
+.light-mode #detail-view .jd-rate-vote{background:#eef4ff}
+.light-mode #detail-view .jd-rate-big{color:#b45309}
