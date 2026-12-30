@@ -2281,3 +2281,10 @@ header,header *,#game-list *,#detail-view *{backdrop-filter:none!important;-webk
 .light-mode #detail-view .jd-rc-send{background:#2563eb;color:#fff}
 .light-mode #detail-view .jd-rate-vote{background:#eef4ff}
 .light-mode #detail-view .jd-rate-big{color:#b45309}
+
+/* cabecera compacta: más espacio para los juegos */
+nav{padding-top:6px!important;padding-bottom:6px!important}
+nav #logo-container{width:34px!important;height:34px!important}
+nav #site-title-ui{font-size:16px!important}
+nav .lang-container>button,nav .lang-container~button{width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;padding:0!important}
+.jd-search-tight{margin-top:-12px!important}

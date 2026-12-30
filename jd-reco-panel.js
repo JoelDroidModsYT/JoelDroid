@@ -14,17 +14,25 @@
     }
     box.innerHTML=h+'<button type="button" id="rp-save">Guardar recomendados</button>';
     $('rp-save').onclick=function(){
-      if(!_db||!_isAdmin()){ showToast('🔒 Inicia sesión como admin'); return; }
+      var cfg=ghCfg();
+      if(!cfg){ showToast('⚠️ Conecta GitHub en el panel (mismo token que games.json)'); return; }
       data={on:true,items:[0,1,2,3].map(function(i){return {gid:$('rp-g'+i).value,img:$('rp-i'+i).value.trim(),show:$('rp-s'+i).checked};})};
-      _db.collection('siteConfig').doc('recommended').set({json:JSON.stringify(data)})
-        .then(function(){ showToast('✅ Recomendados guardados'); })
-        .catch(function(e){ showToast('❌ No se guardó: '+(e&&e.code)); });
+      var n=data.items.filter(function(x){return x.gid&&x.show;}).length;
+      fetch('https://api.github.com/gists/'+GAMES_GIST_ID,{method:'PATCH',headers:{Authorization:'token '+cfg.token,'Content-Type':'application/json'},body:JSON.stringify({files:{'reco.json':{content:JSON.stringify(data)}}})})
+        .then(function(r){ if(!r.ok) throw new Error('GitHub '+r.status); showToast('✅ Guardado en GitHub: '+n+' recomendados visibles'); })
+        .catch(function(e){ showToast('❌ No se guardó: '+e.message); });
     };
   }
+  function ghCfg(){ var c=(typeof _ghCfg!=='undefined'&&_ghCfg)||_loadGHConfig(); return c&&c.token?c:null; }
   box.innerHTML='<b>⭐ Juegos recomendados</b><p>Cargando juegos…</p>';
   var t=setInterval(function(){
-    if(typeof _db==='undefined'||!_db||!games().length) return;
+    if(!games().length) return;
     clearInterval(t);
-    _db.collection('siteConfig').doc('recommended').get().then(function(d){ if(d.exists) data=JSON.parse(d.data().json); draw(); }).catch(draw);
+    var cfg=ghCfg();
+    fetch('https://api.github.com/gists/'+GAMES_GIST_ID,{headers:cfg?{Authorization:'token '+cfg.token}:{},cache:'no-store'})
+      .then(function(r){ return r.json(); })
+      .then(function(g){ var f=g.files&&g.files['reco.json']; if(f){ data=JSON.parse(f.content); return; }
+        return _db.collection('siteConfig').doc('recommended').get().then(function(d){ if(d.exists) data=JSON.parse(d.data().json); }); })
+      .then(draw,draw);
   },700);
 })();
